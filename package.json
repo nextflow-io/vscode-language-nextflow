@@ -386,7 +386,7 @@
     "@types/react-dom": "^19.0.4",
     "@types/semver": "^7.7.0",
     "@types/vscode": "^1.96.0",
-    "@vscode/vsce": "^3.9.2",
+    "@vscode/vsce": "^4.1.1",
     "clsx": "^2.1.1",
     "esbuild": "^0.28.1",
     "esbuild-plugin-copy": "^2.1.1",
