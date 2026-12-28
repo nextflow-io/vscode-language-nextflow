@@ -377,10 +377,12 @@
     "compile": "rm -rf build && npm run check-types && node esbuild.js",
     "package": "rm -rf build && npm run check-types && node esbuild.js --production && (cd build ; vsce package -o nextflow.vsix)",
     "test:syntax": "node syntaxes/highlight.test.js",
+    "test:metro-map": "esbuild src/ui/metroMap/metroMap.test.ts --bundle --platform=node --tsconfig=tsconfig.ui.json --log-level=warning | node -",
     "lint": "eslint ."
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
+    "@hpcc-js/wasm-graphviz": "1.30.0",
     "@types/node": "^20",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
@@ -388,6 +390,7 @@
     "@types/vscode": "^1.96.0",
     "@vscode/vsce": "^4.1.1",
     "clsx": "^2.1.1",
+    "d3": "^7.9.0",
     "esbuild": "^0.28.1",
     "esbuild-plugin-copy": "^2.1.1",
     "eslint": "^9.21.0",
@@ -398,6 +401,7 @@
     "node-fetch": "^3.3.2",
     "posthog-node": "^4.4.1",
     "prettier": "3.5.2",
+    "prismjs": "^1.30.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "semver": "^7.7.2",

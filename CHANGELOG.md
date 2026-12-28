@@ -4,6 +4,10 @@ All notable changes to the Nextflow VS Code extension will be documented here.
 
 See [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+- Add metro map preview for workflows, drawn with [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow)
+
 ## [1.8.1] - 2026-10-21
 
 - Use the standalone language server on Linux and macOS (Apple silicon), which does not require Java

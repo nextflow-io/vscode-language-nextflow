@@ -14,6 +14,7 @@ import {
 } from "./utils/fetchLanguageServer";
 import { findJava, checkJavaVersion } from "./utils/findExecutable";
 import { pruneLocalInstalls } from "./utils/installBundle";
+import { PREVIEW_PIPELINE, previewMetroMap } from "./utils/previewMetroMap";
 import type { TrackEvent } from "../telemetry";
 
 const LABEL_RELOAD_WINDOW = "Reload Window";
@@ -95,6 +96,12 @@ function startLanguageServer() {
           synchronize: {
             configurationSection: "nextflow"
           },
+          middleware: {
+            async provideCodeLenses(document, token, next) {
+              const lenses = await next(document, token);
+              return lenses?.flatMap(withMetroMapLens);
+            }
+          },
           uriConverters: {
             code2Protocol: (value: vscode.Uri) => {
               if (/^win32/.test(process.platform)) {
@@ -131,6 +138,28 @@ function startLanguageServer() {
       });
     }
   );
+}
+
+/**
+ * Add a "Preview metro map" lens next to each "Preview DAG" lens, if the
+ * language server supports it.
+ */
+function withMetroMapLens(lens: vscode.CodeLens): vscode.CodeLens[] {
+  const commands =
+    languageClient?.initializeResult?.capabilities.executeCommandProvider
+      ?.commands;
+  if (
+    lens.command?.command !== "nextflow.previewDag" ||
+    !commands?.includes(PREVIEW_PIPELINE)
+  ) {
+    return [lens];
+  }
+  const metroMapLens = new vscode.CodeLens(lens.range, {
+    title: "Preview metro map",
+    command: "nextflow.previewMetroMap",
+    arguments: lens.command.arguments
+  });
+  return [lens, metroMapLens];
 }
 
 async function previewDag(
@@ -293,6 +322,9 @@ export function activateLanguageServer(
   );
   vscode.commands.registerCommand("nextflow.previewDag", (uri, name) => {
     previewDag(context, uri, name);
+  });
+  vscode.commands.registerCommand("nextflow.previewMetroMap", (uri, name) => {
+    previewMetroMap(context, uri, name);
   });
   vscode.commands.registerCommand(
     "nextflow.previewConfig",

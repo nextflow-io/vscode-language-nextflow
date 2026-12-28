@@ -71,6 +71,9 @@ jobs:
       - name: Type check
         run: npm run check-types
 
+      - name: Test metro map
+        run: npm run test:metro-map
+
       - name: Build vscode extension
         run: npm run package
 

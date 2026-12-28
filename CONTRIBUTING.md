@@ -39,6 +39,7 @@ src/
   webview/            extension side of the webviews
   shared/             the only code both sides import
   ui/                 the webviews themselves, a React app
+    metroMap/         the metro map preview, a separate webview without React
 ```
 
 Everything outside `src/ui` runs in the extension host, which is a Node process with the `vscode` module available. `src/ui` runs in a sandboxed browser iframe where it is not.
@@ -46,6 +47,12 @@ Everything outside `src/ui` runs in the extension host, which is a Node process 
 `src/shared` holds what both sides need, currently the Seqera URL constants and the Platform API types. It must stay free of both `vscode` and Node, since it is compiled for two runtimes. The UI reaches it through the `@shared/*` alias, declared in `tsconfig.ui.json`, which esbuild reads as well when it bundles the UI.
 
 A webview cannot import `vscode` no matter how the project is arranged. To reach the extension host, including for logging, post a message and handle it in `WebviewProvider`.
+
+### Metro map
+
+The language server returns the graph of a pipeline (`nextflow.server.previewPipeline`), and everything else happens in the webview: `metroMap.ts` converts the graph, `layout.ts` places what is shown with Graphviz, and `metroflow/` draws it. The layout runs each time a subworkflow is collapsed or expanded. The extension host only fetches the graph, opens files, and saves the layout. Run the tests with `npm run test:metro-map`.
+
+`metroflow/` is a modified copy of MetroFlow, see its [README](src/ui/metroMap/metroflow/README.md).
 
 ## Publishing
 

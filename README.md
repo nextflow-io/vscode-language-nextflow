@@ -18,6 +18,7 @@ The extension uses the [Nextflow language server](https://github.com/nextflow-io
 - Hover hints
 - Rename
 - DAG preview for workflows
+- [Metro map preview](#metro-map-preview) for workflows
 - Config preview for processes
 
 Read the [Nextflow documentation](https://nextflow.io/docs/latest/vscode.html) for more information about the Nextflow language server.
@@ -26,6 +27,21 @@ Related blog posts:
 
 - [Modernizing the Nextflow Developer Experience (Part 1): The IDE](https://seqera.io/blog/modernizing-nextflow-developer-experience/)
 - [Modernizing the Nextflow Developer Experience (Part 2): The Language Server](https://seqera.io/blog/modernizing-nextflow-developer-experience-part-2/)
+
+### Metro map preview
+
+Select **Preview metro map** above a workflow to see it as an interactive metro map, with every subworkflow that it calls. Each process is a station, and lines show how data flows between them. Lines that share a condition have the same color, and thin lines are shortcuts, i.e. there is also a longer route between the same stations.
+
+- Double-click a subworkflow to collapse or expand it. Large pipelines are initially shown with some subworkflows collapsed.
+- Right-click a station, subworkflow, or line to open its code or condition, or to show it in a pop-up.
+- Drag stations and subworkflows to rearrange the map. Collapsing or expanding a subworkflow lays out the map again.
+- Hold `F` and click a subworkflow to focus on it, and press `Escape` to leave.
+- Hold `H` and click a station to hide it, and press `Ctrl`/`Cmd` + `Z` to show it again. Hold `M` and click to minimize it, or `Shift` to select several stations and move them together.
+- Use the buttons to highlight paths, change the appearance, save the layout, or export the map as SVG or PNG.
+
+The map is updated when you save one of its scripts. It requires a version of the Nextflow language server that supports the `nextflow.server.previewPipeline` command.
+
+The metro map is drawn by [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow), created by George Marchment at Université Paris-Saclay.
 
 ### Project view
 
