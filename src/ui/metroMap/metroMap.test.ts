@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import type { PipelineGraph } from "@shared/pipelineGraph";
 import { createLayout, findShortcuts } from "./layout";
-import { buildMetroMap, defaultCollapsed } from "./metroMap";
+import { buildMetroMap } from "./metroMap";
 
 const location = (uri: string, line: number) => ({
   uri,
@@ -80,29 +80,6 @@ test("show the code only of what has a definition", () => {
   assert.equal(map.nodes[0].hasCode, false);
   assert.equal(map.nodes[1].hasCode, true);
   assert.equal(map.nodes[1].file_ref, "(modules/star/main.nf)");
-});
-
-test("open the largest subworkflows first, up to the limit", () => {
-  const { map } = buildMetroMap(GRAPH);
-  const collapsed = (limit: number) => defaultCollapsed(map, limit).sort();
-  assert.deepEqual(collapsed(10), []);
-  // reads, PREPARE, ALIGN and the contents of ALIGN#2
-  assert.deepEqual(collapsed(4), ["ALIGN", "ALIGN.SORT"]);
-  assert.deepEqual(collapsed(3), ["ALIGN", "ALIGN#2", "ALIGN.SORT"]);
-});
-
-test("do not confuse subworkflows whose names start the same", () => {
-  const nodes = ["A", "B", "C", "D"].map((id) => ({ id }));
-  const map = {
-    nodes,
-    edges: [],
-    subworkflows: {
-      ALIGN: { nodes: ["A", "B"] },
-      ALIGN2: { nodes: ["C", "D"] }
-    }
-  } as unknown as Parameters<typeof defaultCollapsed>[0];
-  // opening one of them shows 3 stations
-  assert.deepEqual(defaultCollapsed(map, 3), ["ALIGN2"]);
 });
 
 const edges = (...names: string[]) =>

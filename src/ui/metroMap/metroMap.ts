@@ -118,42 +118,6 @@ export function buildMetroMap(graph: PipelineGraph): MetroMapModel {
   return { map: { nodes, edges, subworkflows }, sources };
 }
 
-/**
- * Choose the subworkflows that are collapsed when a map is first shown: open
- * the outermost ones first, as long as there are at most `limit` stations. At
- * each level, the largest ones come first, since they are the main part of the
- * pipeline rather than its preparation.
- */
-export function defaultCollapsed(map: MetroMap, limit: number): string[] {
-  const paths = Object.keys(map.subworkflows);
-  const depth = (path: string) => path.split(".").length;
-  const parentPath = (path: string) => path.split(".").slice(0, -1).join(".");
-
-  const collapsed = new Set(paths);
-  const nested = new Set(paths.flatMap((p) => map.subworkflows[p].nodes));
-  const size = (path: string) => map.subworkflows[path].nodes.length;
-  paths.sort((a, b) => depth(a) - depth(b) || size(b) - size(a));
-  const roots = paths.filter((p) => depth(p) === 1);
-  let visible = map.nodes.length - nested.size + roots.length;
-
-  for (const path of paths) {
-    if (depth(path) > 1 && collapsed.has(parentPath(path))) {
-      continue;
-    }
-    const children = paths.filter((p) => parentPath(p) === path);
-    const inChildren = new Set(
-      children.flatMap((p) => map.subworkflows[p].nodes)
-    );
-    const contents = size(path) - inChildren.size + children.length;
-    if (visible - 1 + contents > limit) {
-      continue;
-    }
-    visible += contents - 1;
-    collapsed.delete(path);
-  }
-  return [...collapsed];
-}
-
 export function conditionText(condition: Condition): string {
   return condition.negated ? `!(${condition.text})` : condition.text;
 }

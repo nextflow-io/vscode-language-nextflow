@@ -8,16 +8,8 @@ import type {
   PipelineGraph
 } from "@shared/pipelineGraph";
 import { createLayout, GROUP_MARGIN } from "./layout";
-import {
-  buildMetroMap,
-  conditionText,
-  defaultCollapsed,
-  type Source
-} from "./metroMap";
+import { buildMetroMap, conditionText, type Source } from "./metroMap";
 import { renderMetroflow, type CodeTarget } from "./metroflow/metro_map.js";
-
-/** The number of stations up to which subworkflows are initially expanded. */
-const MAX_INITIAL_STATIONS = 50;
 
 const vscode = window.acquireVsCodeApi();
 const post = (message: MetroMapRequest) => vscode.postMessage(message);
@@ -115,7 +107,7 @@ async function main() {
     renderMetroflow(map, {
       container: "#metroflow-container",
       layout,
-      collapsed: defaultCollapsed(map, MAX_INITIAL_STATIONS),
+      collapsed: Object.keys(map.subworkflows),
       groupMargin: GROUP_MARGIN,
       storage,
       theme: editorTheme(),
