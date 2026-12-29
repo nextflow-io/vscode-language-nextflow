@@ -10,10 +10,20 @@ const GOLDEN_ANGLE = 137.508;
 // Each variant gives a few hand-picked colors used first, then colors are generated
 // indefinitely in HCL space (perceptually uniform) following the golden angle.
 //   generated: { hue: starting hue, c: chroma, l: lightness } for generated line colors
+//   onDark: what replaces these on a dark background, where dark colors are hard to see (optional)
 //   subworkflow: { lTop, lBottom: lightness range from top level to deepest level,
 //                  maxStep: max lightness drop between two levels,
 //                  c, cStep: chroma at top level and its increase per level }
 export const COLOR_VARIANTS = {
+    nfcore: {
+        label: "nf-core",
+        // Default theme of nf-metro, which draws the metro maps of nf-core pipelines
+        // https://github.com/seqeralabs/nf-metro/blob/main/src/nf_metro/themes/default.yaml
+        base: ["#2DB572", "#0570B0", "#F5C542", "#E63946", "#9B59B6", "#FF9800", "#00BCD4", "#795548"],
+        onDark: { base: ["#2DB572", "#0579BF", "#F5C542", "#E63946", "#9B59B6", "#FF9800", "#00BCD4", "#966959"] },
+        generated: { hue: 165, c: 40, l: 55 },
+        subworkflow: { lTop: 98, lBottom: 82, maxStep: 5, c: 8, cStep: 4 },
+    },
     tableau: {
         label: "Tableau",
         base: ["#4E79A7", "#E15759", "#EDC948", "#FF9DA7", "#F28E2B", "#76B7B2", "#B07AA1", "#59A14F", "#9C755F"],
@@ -36,6 +46,11 @@ export const COLOR_VARIANTS = {
         label: "Dark",
         base: ["#1B4F72", "#922B21", "#7D6608", "#145A32", "#6C3483", "#A04000", "#0E6655", "#4D5656"],
         generated: { hue: 0, c: 45, l: 35 },
+        // the same hues, lighter
+        onDark: {
+            base: ["#48769B", "#BB5040", "#887016", "#3E8055", "#975BAE", "#BB571A", "#307F6D", "#6C7676"],
+            generated: { hue: 0, c: 45, l: 62 },
+        },
         subworkflow: { lTop: 96, lBottom: 74, maxStep: 7, c: 6, cStep: 4 },
     },
     colorblind: {
@@ -43,6 +58,8 @@ export const COLOR_VARIANTS = {
         // Okabe-Ito palette
         base: ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#000000"],
         generated: { hue: 250, c: 55, l: 55 },
+        // light grey instead of black
+        onDark: { base: ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#CCCCCC"] },
         subworkflow: { lTop: 98, lBottom: 82, maxStep: 5, c: 8, cStep: 4 },
     },
 };
@@ -117,6 +134,12 @@ export function isDark(color) {
     return d3.hcl(color).l < 50;
 }
 
+// The colors of a variant (see getVariant) for a map drawn on a background
+export function getVariantOn(background, variant) {
+    const v = getVariant(variant);
+    return isDark(background) ? { ...v, ...v.onDark } : v;
+}
+
 // Subworkflow backgrounds are light shades, getting darker with depth. On a dark background,
 // the same shade is mirrored: dark, getting lighter with depth, just above the background.
 function fitToBackground(color, background) {
@@ -129,9 +152,10 @@ function fitToBackground(color, background) {
 // greySubworkflows: subworkflows are shades of grey instead of using the palette's hues
 // background: the color the map is drawn on
 export function applyColors(data, variant, greySubworkflows = false, background = "#fff") {
-    // lines without a condition have the first color
-    const conditions = [undefined, ...data.nodes.map(n => n.condition), ...Object.values(data.subworkflows).map(s => s.condition)];
-    const conditionIndex = new Map([...new Set(conditions)].map((condition, index) => [condition, index]));
+    variant = getVariantOn(background, variant);
+
+    // Lines without a condition have the first color, then the main conditions the next ones
+    const conditionIndex = new Map([undefined, ...data.conditions].map((condition, index) => [condition, index]));
 
     const ids = Object.keys(data.subworkflows);
     const maxDepth = ids.length ? Math.max(...ids.map(subworkflowDepth)) : 0;

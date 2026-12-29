@@ -5,6 +5,7 @@ import type {
   PipelineNode,
   PipelineSubworkflow
 } from "@shared/pipelineGraph";
+import { rankConditions } from "./conditions";
 
 /** A station of the metro map. */
 export interface Station {
@@ -32,6 +33,8 @@ export interface MetroMap {
   nodes: Station[];
   edges: { A: string; B: string; condition?: string }[];
   subworkflows: Record<string, MapSubworkflow>;
+  /** Every condition, the ones that get the main colors first. */
+  conditions: string[];
 }
 
 /** Where the code and the conditions of a station or subworkflow are. */
@@ -115,7 +118,8 @@ export function buildMetroMap(graph: PipelineGraph): MetroMapModel {
     B: target,
     condition: conditions.get(source)
   }));
-  return { map: { nodes, edges, subworkflows }, sources };
+  const map = { nodes, edges, subworkflows };
+  return { map: { ...map, conditions: rankConditions(map) }, sources };
 }
 
 export function conditionText(condition: Condition): string {

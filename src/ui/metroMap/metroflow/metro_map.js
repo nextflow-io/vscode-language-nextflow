@@ -1399,7 +1399,8 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         () => {
             clearAesthetics();
             setAesthetics(loadAesthetics(options.aesthetics), false);
-        }
+        },
+        theme.background
     );
     layoutState = loadSavedLayout();
     hiddenNodes = new Set(layoutState.hidden);

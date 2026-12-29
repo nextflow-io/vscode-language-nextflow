@@ -111,6 +111,7 @@ async function main() {
       groupMargin: GROUP_MARGIN,
       storage,
       theme: editorTheme(),
+      aesthetics: { palette: "nfcore" },
       keepView: true,
       export: { pngScales: [3], copy: false },
       // what a webview can't do itself

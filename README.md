@@ -38,6 +38,7 @@ Select **Preview metro map** above a workflow to see it as an interactive metro 
 - Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
 - Hold `F` and click a subworkflow to focus on it, and press `Escape` to leave.
 - Hold `H` and click a station to hide it, and press `Ctrl`/`Cmd` + `Z` to show it again. Hold `M` and click to minimize it, or `Shift` to select several stations and move them together.
+- The default colors are those of nf-core metro maps. Other palettes are available in the appearance panel.
 - Use the buttons to highlight paths, change the appearance, save the layout, or export the map as SVG or PNG.
 
 The map is updated when you save one of its scripts. It requires a version of the Nextflow language server that supports the `nextflow.server.previewPipeline` command.

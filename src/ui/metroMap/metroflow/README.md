@@ -8,6 +8,8 @@ The files keep the style of the original (they are excluded from Prettier) so th
 - Shortcuts, i.e. lines that bypass a longer route, are thin.
 - Lines turn before the column of the station that they reach, instead of running through the other stations of that column.
 - Subworkflows are moved with a grip next to their title, and dragging anywhere else in them pans the map. Cursors show what the mouse does.
+- There is an nf-core color palette, from the default theme of [nf-metro](https://github.com/seqeralabs/nf-metro). Palettes with dark colors have lighter ones on a dark background.
+- The most prominent conditions have the colors of the palette, instead of the first ones, see `../conditions.ts`.
 - Subworkflow boxes fit what they contain.
 - Inputs and outputs of the workflow are small stations.
 - Code is loaded when it is shown, with `host.getCode`.

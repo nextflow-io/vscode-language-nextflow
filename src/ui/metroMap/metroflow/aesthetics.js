@@ -3,7 +3,7 @@
 
 import * as d3 from 'd3';
 
-import { COLOR_VARIANTS, CUSTOM_PALETTE, DEFAULT_COLOR_VARIANT, getColor, makeCustomVariant } from './color_utils.js';
+import { COLOR_VARIANTS, CUSTOM_PALETTE, DEFAULT_COLOR_VARIANT, getColor, getVariantOn, makeCustomVariant } from './color_utils.js';
 import { storage, AESTHETICS_KEY } from './storage.js';
 
 const STORAGE_KEY = AESTHETICS_KEY;
@@ -106,8 +106,9 @@ function swatchesHTML(variant, count = 6) {
 
 // Creates the aesthetics panel (hidden by default) inside container.
 // onChange(aesthetics) is called whenever the user modifies a setting, onReset() when settings are reset.
+// background: the color the map is drawn on, for which the palettes are shown
 // Returns { toggle, hide, refresh }.
-export function createAestheticsPanel(container, getAesthetics, onChange, onReset) {
+export function createAestheticsPanel(container, getAesthetics, onChange, onReset, background) {
     if (!document.getElementById("metro-aesthetics-style")) {
         const style = document.createElement("style");
         style.id = "metro-aesthetics-style";
@@ -156,7 +157,7 @@ export function createAestheticsPanel(container, getAesthetics, onChange, onRese
                 <div class="ma-palettes">
                     ${palettes.map(([name, label, variant]) => `
                         <button type="button" class="ma-palette ${name === aesthetics.palette ? "active" : ""}" data-palette="${name}">
-                            <span>${label}</span><span class="ma-swatches">${swatchesHTML(variant)}</span>
+                            <span>${label}</span><span class="ma-swatches">${swatchesHTML(getVariantOn(background, variant))}</span>
                         </button>`).join("")}
                 </div>
                 ${aesthetics.palette === CUSTOM_PALETTE ? `

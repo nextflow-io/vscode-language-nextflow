@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { PipelineGraph } from "@shared/pipelineGraph";
+import { rankConditions } from "./conditions";
 import { createLayout, findShortcuts } from "./layout";
 import { buildMetroMap } from "./metroMap";
 
@@ -80,6 +81,30 @@ test("show the code only of what has a definition", () => {
   assert.equal(map.nodes[0].hasCode, false);
   assert.equal(map.nodes[1].hasCode, true);
   assert.equal(map.nodes[1].file_ref, "(modules/star/main.nf)");
+});
+
+test("rank conditions by the lines that are visible at the outer levels", () => {
+  const station = (id: string, condition?: string) => ({ id, condition });
+  const map = {
+    nodes: [
+      station("A", "rare"),
+      station("B", "main"),
+      ...["C", "D", "E", "F"].map((id) => station(id, "nested")),
+      station("G"),
+      station("H", "unused"),
+      station("I", "main")
+    ],
+    // the lines between C, D, E and F are hidden once SUB is collapsed
+    edges: edges("AG", "BG", "BI", "IG", "CD", "DE", "EF", "GH"),
+    subworkflows: { SUB: { nodes: ["C", "D", "E", "F"], condition: "sub" } }
+  } as unknown as Parameters<typeof rankConditions>[0];
+  assert.deepEqual(rankConditions(map), [
+    "main",
+    "rare",
+    "nested",
+    "unused",
+    "sub"
+  ]);
 });
 
 const edges = (...names: string[]) =>
