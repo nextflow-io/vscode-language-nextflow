@@ -33,8 +33,9 @@ Related blog posts:
 Select **Preview metro map** above a workflow to see it as an interactive metro map, with every subworkflow that it calls. Each process is a station, and lines show how data flows between them. Lines that share a condition have the same color, and thin lines are shortcuts, i.e. there is also a longer route between the same stations.
 
 - Double-click a subworkflow to collapse or expand it. Large pipelines are initially shown with some subworkflows collapsed.
-- Right-click a station, subworkflow, or line to open its code or condition, or to show it in a pop-up.
-- Drag stations and subworkflows to rearrange the map. Collapsing or expanding a subworkflow lays out the map again.
+- Right-click a station, collapsed subworkflow, or line to open its code or condition, or to show it in a pop-up.
+- Drag the map to pan, and scroll to zoom.
+- Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
 - Hold `F` and click a subworkflow to focus on it, and press `Escape` to leave.
 - Hold `H` and click a station to hide it, and press `Ctrl`/`Cmd` + `Z` to show it again. Hold `M` and click to minimize it, or `Shift` to select several stations and move them together.
 - Use the buttons to highlight paths, change the appearance, save the layout, or export the map as SVG or PNG.

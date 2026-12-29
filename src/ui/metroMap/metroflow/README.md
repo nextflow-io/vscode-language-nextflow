@@ -7,6 +7,7 @@ The files keep the style of the original (they are excluded from Prettier) so th
 - What is shown is laid out again each time a subworkflow is collapsed or expanded, with the `layout` option. The original takes the position of every station as input, and puts a collapsed subworkflow at the centre of its stations.
 - Shortcuts, i.e. lines that bypass a longer route, are thin.
 - Lines turn before the column of the station that they reach, instead of running through the other stations of that column.
+- Subworkflows are moved with a grip next to their title, and dragging anywhere else in them pans the map. Cursors show what the mouse does.
 - Subworkflow boxes fit what they contain.
 - Inputs and outputs of the workflow are small stations.
 - Code is loaded when it is shown, with `host.getCode`.

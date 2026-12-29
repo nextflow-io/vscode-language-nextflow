@@ -22,6 +22,19 @@ const DEFAULT_THEME = {
     stationStrokeMinimized: "#7B7B7B",
 };
 
+// Cursors tell what the mouse does: pan the map, move an item, or act on a click while a key is
+// held. Texts and arrows let the mouse through to what they are drawn on.
+const STYLE = `
+#MetroMapSvg { cursor: grab; }
+#MetroMapSvg text, #MetroMapSvg .edge-arrows { pointer-events: none; }
+#MetroMapSvg .station, #MetroMapSvg .subworkflow-grip { cursor: move; }
+#MetroMapSvg.click-station .station, #MetroMapSvg.click-node .station:has(circle),
+#MetroMapSvg.click-subworkflow .subworkflow-rect, #MetroMapSvg.click-edge .edge { cursor: pointer; }
+#MetroMapSvg.panning, #MetroMapSvg.panning *, #MetroMapSvg.dragging, #MetroMapSvg.dragging * { cursor: grabbing !important; }
+.subworkflow-grip { opacity: 0.55; }
+.subworkflow-grip:hover, .dragging .subworkflow-grip { opacity: 1; }
+`;
+
 // Creates in the container the svg and everything metroflow needs (controls, panels).
 function setupContainer(containerOption, background) {
     const container = typeof containerOption === "string" ? document.querySelector(containerOption) : containerOption;
@@ -44,7 +57,9 @@ function setupContainer(containerOption, background) {
     svg.setAttribute("aria-label", "Metro map of the workflow");
     svg.style.cssText = `position:absolute; inset:0; width:100%; height:100%; display:block; background:${background};`;
 
-    root.appendChild(svg);
+    const style = document.createElement("style");
+    style.textContent = STYLE;
+    root.append(style, svg);
     container.appendChild(root);
     return { svg, root, previousTransform };
 }
@@ -151,6 +166,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         if (!edgeSelectionMode) {
             updateEdgeStyles();
         }
+        updateCursors();
     }
 
     // Redraws the map with new aesthetics, keeping the current zoom
@@ -255,7 +271,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     listenOnDocument("keydown", (event) => {
         if (event.key && event.key.toLowerCase() === "m") {
             isMPressed = true;
-            d3.selectAll("circle")
+            d3.selectAll(".station circle")
                 .style("fill", "#B7DCFF");
         }
     });
@@ -263,7 +279,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     listenOnDocument("keyup", (event) => {
         if (event.key && event.key.toLowerCase() === "m") {
             isMPressed = false;
-            d3.selectAll("circle")
+            d3.selectAll(".station circle")
                 .style("fill", null);
         }
     });
@@ -311,7 +327,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     listenOnDocument("keydown", (event) => {
         if (event.key === "h") {
             isHPressed = true;
-            d3.selectAll("circle")
+            d3.selectAll(".station circle")
                 .style("fill", "#FF3333");
         }
     });
@@ -319,7 +335,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     listenOnDocument("keyup", (event) => {
         if (event.key === "h") {
             isHPressed = false;
-            d3.selectAll("circle")
+            d3.selectAll(".station circle")
                 .style("fill", null); // reset width
         }
     });
@@ -365,6 +381,18 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         }
     });
 
+
+    // What a click does depends on the keys that are held, see STYLE
+    function updateCursors() {
+        d3.select(svgRef)
+            .classed("click-station", isHPressed || isShiftPressed)
+            .classed("click-node", isMPressed)
+            .classed("click-subworkflow", isFPressed)
+            .classed("click-edge", edgeSelectionMode);
+    }
+    // after the listeners above, which update the state
+    listenOnDocument("keydown", updateCursors);
+    listenOnDocument("keyup", updateCursors);
 
     function getDepth(swId) {
         return swId.split(".").length;
@@ -424,6 +452,11 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
 
     const zoomBehavior = d3.zoom()
         .scaleExtent([0.05, 3])
+        .clickDistance(CLICK_DISTANCE)
+        .on("start", (event) => {
+            if (event.sourceEvent?.type === "mousedown") d3.select(svgRef).classed("panning", true);
+        })
+        .on("end", () => d3.select(svgRef).classed("panning", false))
         .on("zoom", (event) => {
             // The code tooltip stays open (it only closes when clicking outside of it)
             d3.select(svgRef).select(".zoom-group").attr("transform", event.transform);
@@ -604,6 +637,8 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         const nodeBoxes = new Map();
         const titleHeight = subworkflowFontSize + 8;
         const titleWidths = new Map();
+        // Space taken by the grip, before the title
+        const gripWidth = subworkflowFontSize * 0.9;
 
         // Box of each expanded subworkflow, around the nodes and the boxes that it contains
         function getSubworkflowBoxes() {
@@ -626,7 +661,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             // the innermost ones first
             [...subworkflowsVisual].reverse().forEach(({ id }) => {
                 const { left, right, top, bottom } = boxes.get(id);
-                const titleRight = left - margin + titleWidths.get(id) + 28;
+                const titleRight = left - margin + titleWidths.get(id) + gripWidth + 28;
                 const box = { left: left - margin, right: Math.max(right + margin, titleRight), top: top - margin - titleHeight / 2, bottom: bottom + margin / 2 };
                 boxes.set(id, box);
                 if (parentOf.get(id)) extend(parentOf.get(id), box);
@@ -661,6 +696,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                             hideCodeTooltip();
                             focusSelectedId = d.id;      // focus only on this subworkflow
                             isFPressed = false;         // consume the F state so subsequent clicks behave normally
+                            updateCursors();
                             renderGraph({ recenter: true });  // re-render with filtering, fitted to the view
                             event.stopPropagation();
                         }
@@ -674,14 +710,36 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .style("font-family", aesthetics.fontFamily)
                     .style("font-size", `${subworkflowFontSize}px`)
                     .attr("fill", contrasted(d.color, 2))
+                    .attr("dx", gripWidth)
                     .text(d.label);
+
+                // Only the grip next to the title moves the subworkflow: a drag anywhere else
+                // in it pans the map
+                const grip = group.append("g").attr("class", "subworkflow-grip");
+                grip.append("title").text(`Drag to move ${d.label}`);
+                grip.append("rect")
+                    .attr("x", -gripWidth * 0.4)
+                    .attr("y", -subworkflowFontSize)
+                    .attr("width", gripWidth * 1.3)
+                    .attr("height", subworkflowFontSize * 2)
+                    .attr("fill", "transparent");
+                const dotGap = subworkflowFontSize * 0.32;
+                for (const x of [0, 1]) {
+                    for (const y of [-1, 0, 1]) {
+                        grip.append("circle")
+                            .attr("cx", subworkflowFontSize * 0.1 + x * dotGap)
+                            .attr("cy", y * dotGap)
+                            .attr("r", subworkflowFontSize * 0.1)
+                            .attr("fill", contrasted(d.color, 2));
+                    }
+                }
 
                 // --- Add drag handlers for subworkflow ---
                 let dragStartPositions = null;
                 let dragStart = null;
 
                 let raised = false;
-                group.call(
+                grip.call(
                     d3.drag()
                         .clickDistance(CLICK_DISTANCE)
                         .on("start", function (event) {
@@ -691,6 +749,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                             dragStartPositions = dragNodes.map(n => ({ id: n.id, x: n.x, y: n.y }));
                             dragStart = { x: event.x, y: event.y };
                             raised = false;
+                            svg.classed("dragging", true);
                             group.select("rect").attr("stroke-width", 3);
                         })
                         .on("drag", function (event) {
@@ -712,6 +771,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                         })
                         .on("end", function () {
                             flushDrag();
+                            svg.classed("dragging", false);
                             group.select("rect").attr("stroke-width", 4);
                             if (Array.isArray(dragStartPositions)) {
                                 const dropped = dragStartPositions.map(startPos => nodeMap.get(startPos.id)).filter(Boolean);
@@ -834,7 +894,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .attr("fill", d.color)
                     .attr("stroke", color_stroke_stations)
                     .attr("stroke-width", 4)
-                    .attr("cursor", "pointer")
                     .on("contextmenu", function (event, d) {
                         // Right-click = show its code, condition and the subworkflows and steps it contains
                         event.preventDefault();
@@ -896,7 +955,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .attr("fill", d.color = isTerminus ? color_stroke_stations_minized : theme.stationFill)
                     .attr("stroke", d => d.minimized ? color_stroke_stations_minized : color_stroke_stations)
                     .attr("stroke-width", 4)
-                    .attr("cursor", d.hasCode ? "pointer" : "grab")
                     .on("contextmenu", function (event, d) {
                         event.preventDefault(); // prevent default right-click menu
                         if (d.hasCode) {
@@ -1208,9 +1266,9 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             dragTargets = new Map(draggedStations.map(n => [n.id, { x: n.x, y: n.y }]));
             draggedElement = this;
 
+            svg.classed("dragging", true);
             d3.select(this).select("circle")
-                .attr("stroke-width", 5)
-                .attr("cursor", "grabbing");
+                .attr("stroke-width", 5);
         }
 
         function dragged(event) {
@@ -1232,7 +1290,8 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             flushDrag();
             dragTargets = null;
             draggedElement = null;
-            d3.select(this).select("circle").attr("stroke-width", 4).attr("cursor", "grab");
+            d3.select(this).select("circle").attr("stroke-width", 4);
+            svg.classed("dragging", false);
             const dropped = draggedStations || [];
             draggedStations = null;
             settleDroppedNodes(dropped, () => saveLayoutState(layoutState));
@@ -1277,6 +1336,8 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .attr('width', right - left).attr('height', bottom - top);
                 group.select('text')
                     .attr('x', left + 14).attr('y', top + titleHeight);
+                group.select('.subworkflow-grip')
+                    .attr('transform', `translate(${left + 14}, ${top + titleHeight - subworkflowFontSize * 0.35})`);
             });
         }
 

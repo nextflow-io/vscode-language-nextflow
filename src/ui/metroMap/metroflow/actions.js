@@ -151,6 +151,9 @@ function exportSvg(svgEl) {
     clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
     const cloneGroup = clone.querySelector(".zoom-group");
     cloneGroup.removeAttribute("transform");  // no zoom nor pan
+    // An image has no grips to move subworkflows
+    cloneGroup.querySelectorAll(".subworkflow-grip").forEach(grip => grip.remove());
+    cloneGroup.querySelectorAll(".subworkflow text").forEach(title => title.removeAttribute("dx"));
     // The grid is only exported when it is shown
     const grid = cloneGroup.querySelector(".metro-grid");
     const gridLine = grid?.querySelector("line");
