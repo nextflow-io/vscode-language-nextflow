@@ -1,11 +1,10 @@
 import * as d3 from 'd3';
 
-import { showCodeTooltip, showSubworkflowTooltip, showCodeChoice, hideCodeTooltip } from './code_tooltip.js';
 import { applyColors, isDark } from './color_utils.js';
 import { resolveOverlaps, nearestFreeMove } from './collision.js';
 import { createAestheticsPanel, loadAesthetics, saveAesthetics, clearAesthetics, getPaletteVariant } from './aesthetics.js';
 
-import { toggleFullscreen, downloadLayout, resetLayout, setHost, notify, reload } from './actions.js';
+import { toggleFullscreen, downloadLayout, resetLayout, setHost, notify, reload, openSource } from './actions.js';
 import { storage, setStorage, getLayoutKey } from './storage.js';
 import { createToolbar, createExportPanel, CONTROLS } from './toolbar.js';
 
@@ -92,9 +91,8 @@ function setupContainer(containerOption, background) {
 //   toggleFullscreen(element): enter / exit fullscreen (default: Fullscreen API)
 //   notify(message): show a message to the user (default: alert)
 //   reload(): show the map again after the layout changed (default: reload the page)
-//   openCode(target): open the code or condition of a station, a subworkflow or a line in an
-//     editor. target is described in actions.js.
-//   getCode(target): resolves to the code of a station or a subworkflow, shown in the tooltip
+//   openSource(id, { onlyConditions }): open the code or a condition of a station (by id) or a
+//     subworkflow (by path) in an editor
 // options.keepView: when the map replaces one drawn in the same container (e.g. updated data),
 //   keep its zoom and pan instead of fitting the map to the view (default: false).
 // options.layoutKey: key under which the layout of this map is saved (default: the same for
@@ -141,7 +139,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     // stays where it is in the view, so that the user does not lose it.
     function setCollapsed(ids, collapsed) {
         if (ids.length === 0) return;
-        hideCodeTooltip();
         const anchor = ids.length === 1 ? ids[0] : null;
         const before = anchor && centerOf(anchor);
         ids.forEach(id => collapsed ? collapsedSubworkflows.add(id) : collapsedSubworkflows.delete(id));
@@ -171,7 +168,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
 
     // Redraws the map with new aesthetics, keeping the current zoom
     function setAesthetics(newAesthetics, persist = true) {
-        hideCodeTooltip();
 
         aesthetics = newAesthetics;
         if (persist) saveAesthetics(aesthetics);
@@ -408,39 +404,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             .sort((a, b) => d3.ascending(getDepth(a.id), getDepth(b.id)));
     }
 
-    // Content of a subworkflow, as shown when right-clicking it once collapsed: the steps it
-    // contains directly and, recursively, its nested subworkflows
-    function buildSubworkflowTree(swId) {
-        const allSubworkflows = workflowData.subworkflows;
-        const ids = Object.keys(allSubworkflows);
-        const nodeById = new Map(workflowData.nodes.map(n => [n.id, n]));
-
-        // Closest subworkflow containing id (intermediate levels may be absent from the JSON)
-        const parentOf = id => ids
-            .filter(other => id.startsWith(other + "."))
-            .sort((a, b) => b.length - a.length)[0];
-
-        function build(id) {
-            const workflow = allSubworkflows[id];
-            const children = ids.filter(other => parentOf(other) === id);
-            const inChildren = new Set(children.flatMap(child => allSubworkflows[child].nodes || []));
-            const steps = (workflow.nodes || [])
-                .filter(nodeId => !inChildren.has(nodeId) && !hiddenNodes.has(nodeId) && nodeById.has(nodeId))
-                .map(nodeId => ({ id: nodeId, name: nodeById.get(nodeId).name }));
-            return {
-                id,
-                label: workflow.label || id.split(".").pop().replace(/_\d+$/, ""),
-                color: workflow.color,
-                hasCode: workflow.hasCode,
-                condition: workflow.condition,
-                file_ref: workflow.file_ref,
-                steps,
-                children: children.map(build)
-            };
-        }
-        return build(swId);
-    }
-
     // Moves a displayed node. Moves made by the user are saved.
     function moveNodeBy(node, dx, dy, { save = true } = {}) {
         node.x += dx;
@@ -458,7 +421,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         })
         .on("end", () => d3.select(svgRef).classed("panning", false))
         .on("zoom", (event) => {
-            // The code tooltip stays open (it only closes when clicking outside of it)
             d3.select(svgRef).select(".zoom-group").attr("transform", event.transform);
         });
 
@@ -693,7 +655,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .on("click", function (event, d) {
                         // If F is held, enter strict focus on this subworkflow (keep its children)
                         if (isFPressed) {
-                            hideCodeTooltip();
                             focusSelectedId = d.id;      // focus only on this subworkflow
                             isFPressed = false;         // consume the F state so subsequent clicks behave normally
                             updateCursors();
@@ -744,7 +705,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                         .clickDistance(CLICK_DISTANCE)
                         .on("start", function (event) {
                             finishSettling();
-                            hideCodeTooltip();
                             const dragNodes = nodes.filter(n => n.groups.includes(d.id));
                             dragStartPositions = dragNodes.map(n => ({ id: n.id, x: n.x, y: n.y }));
                             dragStart = { x: event.x, y: event.y };
@@ -798,21 +758,14 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             .attr("fill", "none")
             .on("contextmenu", function (event, d) {
                 event.preventDefault();
-                hideCodeTooltip(); // hide node tooltip if open
-                if (d.condition && d.condition.trim()) {
-                    // The condition of a line is the one of the station it starts from
-                    const from = nodeMap.get(d.A);
-                    const target = { type: from.collapsed ? "subworkflow" : "station", id: from.cluster ?? from.id, name: "Condition" };
-                    showCodeChoice(event, target, ["condition"],
-                        () => showCodeTooltip(event, { name: "Condition", condition: d.condition }, target));
-                }
+                // The condition of a line is the one of the station it starts from
+                const from = nodeMap.get(d.A);
+                openSource(from.cluster ?? from.id, { onlyConditions: true });
             })
             .on("click", function (event, d) {
                 if (!edgeSelectionMode) return;
 
                 event.stopPropagation();
-                hideCodeTooltip();
-
                 const id = d.uid;
 
                 if (selectedEdgeIds.has(id)) {
@@ -895,20 +848,14 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .attr("stroke", color_stroke_stations)
                     .attr("stroke-width", 4)
                     .on("contextmenu", function (event, d) {
-                        // Right-click = show its code, condition and the subworkflows and steps it contains
                         event.preventDefault();
-                        const tree = buildSubworkflowTree(d.cluster);
-                        const parts = partsOf(tree);
-                        showCodeChoice(event, { type: "subworkflow", id: d.cluster, name: tree.label }, parts,
-                            () => showSubworkflowTooltip(event, tree,
-                                stepId => workflowData.nodes.find(n => n.id === stepId)));
+                        openSource(d.cluster);
                     })
                     .on("dblclick", function (event) {
                         setCollapsed([d.cluster], false);
                         event.stopPropagation();
                     })
                     .on("click", function (event, d) {
-                        hideCodeTooltip();
 
                         if (isHPressed) {
 
@@ -956,15 +903,10 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .attr("stroke", d => d.minimized ? color_stroke_stations_minized : color_stroke_stations)
                     .attr("stroke-width", 4)
                     .on("contextmenu", function (event, d) {
-                        event.preventDefault(); // prevent default right-click menu
-                        if (d.hasCode) {
-                            const target = { type: "station", id: d.id, name: d.name };
-                            showCodeChoice(event, target, partsOf(d),
-                                () => showCodeTooltip(event, d, target));
-                        }
+                        event.preventDefault();
+                        openSource(d.id);
                     })
                     .on("click", function (event, d) {
-                        hideCodeTooltip()
 
                         if (isHPressed) {
 
@@ -1259,7 +1201,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
 
         function dragstarted(event, d) {
             finishSettling();
-            hideCodeTooltip();
             const selection = selectedNodes.size > 0 ? nodes.filter(n => selectedNodes.has(n.id)) : [d];
             // the node under the mouse comes first: the others follow it
             draggedStations = selection.includes(d) ? [d, ...selection.filter(n => n !== d)] : selection;
@@ -1382,11 +1323,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         }
         hasRendered = true;
         updateFocusIndicator();
-    }
-
-    // The parts of an item that can be shown
-    function partsOf(item) {
-        return [item.hasCode && "code", item.condition && "condition"].filter(Boolean);
     }
 
     workflowData = metroflowJSONData;

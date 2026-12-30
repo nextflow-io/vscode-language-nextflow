@@ -1,15 +1,6 @@
 import type { Layout, LayoutEdge, LayoutNode } from "../layout";
 import type { MetroMap } from "../metroMap";
 
-/** What the user can ask to see: the code or the condition of an item. */
-export interface CodeTarget {
-  type: "station" | "subworkflow";
-  /** The station id or subworkflow path. */
-  id: string;
-  name: string;
-  part: "code" | "condition";
-}
-
 export interface MetroflowOptions {
   container: string | HTMLElement;
   layout: (nodes: LayoutNode[], edges: LayoutEdge[]) => Layout;
@@ -28,8 +19,8 @@ export interface MetroflowOptions {
     toggleFullscreen(): void;
     notify(message: string): void;
     reload(): void;
-    openCode(target: CodeTarget): void;
-    getCode(target: Omit<CodeTarget, "part">): Promise<string>;
+    /** Open the code or a condition of a station or subworkflow. */
+    openSource(id: string, options: { onlyConditions: boolean }): void;
   };
 }
 

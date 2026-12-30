@@ -26,17 +26,12 @@ const browserHost = {
     reload() {
         location.reload();
     },
-    // Opens the source of a station, a subworkflow or a condition in an editor. A browser
-    // cannot open the files of the workflow, so the code is only shown in the tooltip there.
-    openCode: null,
-    // Resolves to the code of a station or a subworkflow, shown in the tooltip
-    getCode: async () => "",
 };
 
 let host = browserHost;
 
 // overrides: any of { saveFile(filename, blob), toggleFullscreen(element), notify(message), reload(),
-//   openCode(target), getCode(target) }
+//   openSource(id, { onlyConditions }) }
 export function setHost(overrides = {}) {
     host = { ...browserHost, ...overrides };
 }
@@ -53,21 +48,9 @@ export function reload() {
     host.reload();
 }
 
-// Whether the page can open the source of the map in an editor (see openCode)
-export function canOpenCode() {
-    return typeof host.openCode === "function";
-}
-
-// target: { type: "station" | "subworkflow", id, name, part: "code" | "condition" }
-//   id is the id of the station or the path of the subworkflow (for a line, the one it starts
-//   from); part is what to open: its code or its condition
-export function openCode(target) {
-    if (canOpenCode()) host.openCode(target);
-}
-
-// target: { type, id, name }, as above
-export function getCode(target) {
-    return host.getCode(target);
+// id: the id of a station or the path of a subworkflow
+export function openSource(id, { onlyConditions = false } = {}) {
+    host.openSource(id, { onlyConditions });
 }
 
 function triggerDownload(url, filename) {

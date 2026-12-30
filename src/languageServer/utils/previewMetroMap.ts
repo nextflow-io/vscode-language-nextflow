@@ -5,6 +5,7 @@ import type {
   Location,
   MetroMapEvent,
   MetroMapRequest,
+  OpenTarget,
   PipelineGraph
 } from "../../shared/pipelineGraph";
 import { buildMetroMapPreview } from "./buildMetroMapPreview";
@@ -94,14 +95,7 @@ export async function previewMetroMap(
   panel.webview.onDidReceiveMessage(async (message: MetroMapRequest) => {
     switch (message.type) {
       case "open":
-        await openLocation(message.location);
-        return;
-      case "getCode":
-        post({
-          type: "code",
-          requestId: message.requestId,
-          code: await readLocation(message.location)
-        });
+        await openTarget(message.targets);
         return;
       case "storage":
         await storage.set(message.key, message.value);
@@ -162,6 +156,19 @@ function warnAboutErrors(graph: PipelineGraph) {
 const toRange = ({ range: { start, end } }: Location) =>
   new vscode.Range(start.line, start.character, end.line, end.character);
 
+/** Open a target, which the user chooses if there are several. */
+async function openTarget(targets: OpenTarget[]) {
+  const target =
+    targets.length > 1
+      ? await vscode.window.showQuickPick(targets, {
+          placeHolder: "Open the code or a condition"
+        })
+      : targets[0];
+  if (target) {
+    await openLocation(target.location);
+  }
+}
+
 /** Open a location, in the editor group where the file is already shown. */
 async function openLocation(location: Location) {
   const uri = vscode.Uri.parse(location.uri);
@@ -180,18 +187,6 @@ async function openLocation(location: Location) {
     range,
     vscode.TextEditorRevealType.InCenterIfOutsideViewport
   );
-}
-
-/** Get the text of a location, or an empty string if it can't be read. */
-async function readLocation(location: Location): Promise<string> {
-  try {
-    const document = await vscode.workspace.openTextDocument(
-      vscode.Uri.parse(location.uri)
-    );
-    return document.getText(toRange(location));
-  } catch {
-    return "";
-  }
 }
 
 async function saveFile(

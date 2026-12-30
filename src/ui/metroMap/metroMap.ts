@@ -13,9 +13,6 @@ export interface Station {
   name: string;
   kind: PipelineNode["kind"];
   condition?: string;
-  /** Whether it has source code that can be shown. */
-  hasCode: boolean;
-  file_ref: string;
 }
 
 /** A subworkflow of the metro map, by the path of the calls that contain it. */
@@ -24,8 +21,6 @@ export interface MapSubworkflow {
   nodes: string[];
   label: string;
   condition?: string;
-  hasCode: boolean;
-  file_ref: string;
 }
 
 /** The input of MetroFlow. */
@@ -73,11 +68,7 @@ export function buildMetroMap(graph: PipelineGraph): MetroMapModel {
   ) => {
     const conditions = [...chain, item].flatMap((s) => s.conditions ?? []);
     sources.set(key, { definition: item.definition, conditions });
-    return {
-      condition: combineConditions(conditions),
-      hasCode: item.definition !== undefined,
-      file_ref: item.definition ? fileName(item.definition.uri) : ""
-    };
+    return { condition: combineConditions(conditions) };
   };
 
   const subworkflows: Record<string, MapSubworkflow> = {};
@@ -134,8 +125,3 @@ function combineConditions(conditions: Condition[]): string | undefined {
 }
 
 const lastSegment = (name: string) => name.slice(name.lastIndexOf(":") + 1);
-
-/** The end of a path, e.g. `star/align/main.nf`. */
-function fileName(uri: string): string {
-  return `(${decodeURIComponent(uri).split("/").slice(-3).join("/")})`;
-}

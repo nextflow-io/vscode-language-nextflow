@@ -76,13 +76,6 @@ test("combine the conditions of a call and of the calls that contain it", () => 
   assert.equal(map.edges[2].condition, "(!(params.a)) && (x)");
 });
 
-test("show the code only of what has a definition", () => {
-  const { map } = buildMetroMap(GRAPH);
-  assert.equal(map.nodes[0].hasCode, false);
-  assert.equal(map.nodes[1].hasCode, true);
-  assert.equal(map.nodes[1].file_ref, "(modules/star/main.nf)");
-});
-
 test("rank conditions by the lines that are visible at the outer levels", () => {
   const station = (id: string, condition?: string) => ({ id, condition });
   const map = {

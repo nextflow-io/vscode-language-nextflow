@@ -30,32 +30,6 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
   display: block;
 }
 
-.condition-picker {
-  max-width: 80%;
-  padding: 12px;
-  border: 1px solid var(--vscode-editorWidget-border, transparent);
-  border-radius: 6px;
-  background: var(--vscode-editorWidget-background);
-  color: var(--vscode-editorWidget-foreground);
-  font-family: var(--vscode-font-family);
-}
-.condition-picker button {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 6px 10px;
-  border: none;
-  border-radius: 4px;
-  background: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-button-secondaryForeground);
-  font-family: var(--vscode-editor-font-family);
-  text-align: left;
-  cursor: pointer;
-}
-.condition-picker button:hover {
-  background: var(--vscode-button-secondaryHoverBackground);
-}
-
 /* The controls and panels of MetroFlow, in the colors of the editor. Its own
    styles are added after these, hence the more specific selectors, and the
    banner sets its colors inline, hence !important. */

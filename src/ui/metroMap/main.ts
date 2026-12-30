@@ -1,15 +1,14 @@
-import "prismjs/themes/prism-tomorrow.css";
 import "./styles.css";
 
 import type {
-  Location,
   MetroMapEvent,
   MetroMapRequest,
+  OpenTarget,
   PipelineGraph
 } from "@shared/pipelineGraph";
 import { createLayout, GROUP_MARGIN } from "./layout";
 import { buildMetroMap, conditionText, type Source } from "./metroMap";
-import { renderMetroflow, type CodeTarget } from "./metroflow/metro_map.js";
+import { renderMetroflow } from "./metroflow/metro_map.js";
 
 const vscode = window.acquireVsCodeApi();
 const post = (message: MetroMapRequest) => vscode.postMessage(message);
@@ -38,17 +37,6 @@ const storage = {
   }
 };
 
-const codeRequests = new Map<number, (code: string) => void>();
-let nextRequestId = 0;
-
-function getCode(location: Location): Promise<string> {
-  return new Promise((resolve) => {
-    const requestId = nextRequestId++;
-    codeRequests.set(requestId, resolve);
-    post({ type: "getCode", requestId, location });
-  });
-}
-
 /** The colors of the editor. A color that the theme lacks has a default. */
 function editorTheme() {
   const style = getComputedStyle(document.documentElement);
@@ -63,39 +51,20 @@ function editorTheme() {
   );
 }
 
-/** Open the code of an item, or the condition that the user chooses. */
-function openCode(target: CodeTarget, source: Source) {
-  if (target.part === "code") {
-    if (source.definition) {
-      post({ type: "open", location: source.definition });
-    }
-    return;
+/** What can be opened from a station, subworkflow or line. */
+function openTargets(
+  { definition, conditions }: Source,
+  onlyConditions: boolean
+): OpenTarget[] {
+  const targets: OpenTarget[] = conditions.flatMap((condition) =>
+    condition.location
+      ? { label: conditionText(condition), location: condition.location }
+      : []
+  );
+  if (definition && !onlyConditions) {
+    targets.unshift({ label: "Code", location: definition });
   }
-  const conditions = source.conditions.filter((c) => c.location);
-  if (conditions.length === 1) {
-    post({ type: "open", location: conditions[0].location! });
-    return;
-  }
-  const dialog = document.createElement("dialog");
-  dialog.className = "condition-picker";
-  dialog.append("Which condition do you want to open?");
-  for (const condition of conditions) {
-    const button = document.createElement("button");
-    button.textContent = conditionText(condition);
-    button.addEventListener("click", () => {
-      dialog.close();
-      post({ type: "open", location: condition.location! });
-    });
-    dialog.append(button);
-  }
-  dialog.addEventListener("close", () => dialog.remove());
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) {
-      dialog.close();
-    }
-  });
-  document.body.append(dialog);
-  dialog.showModal();
+  return targets;
 }
 
 async function main() {
@@ -128,24 +97,19 @@ async function main() {
         toggleFullscreen: () => post({ type: "toggleFullscreen" }),
         notify: (message) => post({ type: "notify", message }),
         reload: render,
-        openCode: (target) => openCode(target, sources.get(target.id)!),
-        async getCode(target) {
-          const definition = sources.get(target.id)?.definition;
-          return definition ? getCode(definition) : "";
+        openSource(id, { onlyConditions }) {
+          const targets = openTargets(sources.get(id)!, onlyConditions);
+          if (targets.length > 0) {
+            post({ type: "open", targets });
+          }
         }
       }
     });
   };
 
   window.addEventListener("message", (event: MessageEvent<MetroMapEvent>) => {
-    const message = event.data;
-    if (message.type === "update") {
-      model = buildMetroMap(message.graph);
-      render();
-    } else if (message.type === "code") {
-      codeRequests.get(message.requestId)?.(message.code);
-      codeRequests.delete(message.requestId);
-    }
+    model = buildMetroMap(event.data.graph);
+    render();
   });
 
   // VS Code sets the theme colors on the root element

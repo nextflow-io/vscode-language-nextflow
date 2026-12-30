@@ -29,7 +29,6 @@ export interface PipelineNode {
   /** The id of the subworkflow that contains the node. */
   parent?: string;
   definition?: Location;
-  call?: Location;
   /** The conditions in the workflow that calls it, outermost first. */
   conditions?: Condition[];
 }
@@ -39,7 +38,6 @@ export interface PipelineSubworkflow {
   name: string;
   parent?: string;
   definition?: Location;
-  call?: Location;
   conditions: Condition[];
 }
 
@@ -50,16 +48,19 @@ export interface PipelineGraph {
   scripts: { uri: string; errors: boolean }[];
 }
 
+/** A definition or condition that can be opened in an editor. */
+export interface OpenTarget {
+  label: string;
+  location: Location;
+}
+
 /** What the metro map asks of the extension. */
 export type MetroMapRequest =
-  | { type: "open"; location: Location }
-  | { type: "getCode"; requestId: number; location: Location }
+  | { type: "open"; targets: OpenTarget[] }
   | { type: "storage"; key: string; value: string | null }
   | { type: "saveFile"; filename: string; data: string }
   | { type: "toggleFullscreen" }
   | { type: "notify"; message: string };
 
 /** What the extension sends to the metro map. */
-export type MetroMapEvent =
-  | { type: "update"; graph: PipelineGraph }
-  | { type: "code"; requestId: number; code: string };
+export type MetroMapEvent = { type: "update"; graph: PipelineGraph };

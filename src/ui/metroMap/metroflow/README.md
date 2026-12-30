@@ -12,5 +12,5 @@ The files keep the style of the original (they are excluded from Prettier) so th
 - The most prominent conditions have the colors of the palette, instead of the first ones, see `../conditions.ts`.
 - Subworkflow boxes fit what they contain.
 - Inputs and outputs of the workflow are small stations.
-- Code is loaded when it is shown, with `host.getCode`.
+- Code is opened in the editor, with `host.openSource`, instead of a pop-up.
 - The integration with pages that provide their own SVG and controls is removed.
