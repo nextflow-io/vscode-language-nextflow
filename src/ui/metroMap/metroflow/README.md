@@ -13,4 +13,4 @@ The files keep the style of the original (they are excluded from Prettier) so th
 - Subworkflow boxes fit what they contain.
 - Inputs and outputs of the workflow are small stations.
 - Code is opened in the editor, with `host.openSource`, instead of a pop-up.
-- The integration with pages that provide their own SVG and controls is removed.
+- What the preview doesn't need is removed: hiding, minimizing, focusing and selecting stations while a key is held, highlighting lines, the appearance panel, layout files, full screen, moving stations apart when they overlap, and the integration with pages that provide their own SVG and controls or rely on the browser to save files and layouts.

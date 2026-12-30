@@ -1,5 +1,4 @@
-// Controls of the metro map (export, collapse...), built by
-// metroflow itself so that the map works the same wherever it is embedded.
+// Controls of the metro map (export, collapse...)
 
 import { downloadPNG, downloadSVG } from './actions.js';
 
@@ -8,7 +7,7 @@ const CONTROLS = [
     { name: "export", label: "Export Map", group: 0 },
     { name: "expand", label: "Expand Subworkflows", group: 1 },
     { name: "collapse", label: "Collapse Subworkflows", group: 1 },
-    { name: "resetLayout", label: "Reset Layout", group: 3 },
+    { name: "resetLayout", label: "Reset Layout", group: 2 },
 ];
 
 // Icons (24x24, drawn with the current color)

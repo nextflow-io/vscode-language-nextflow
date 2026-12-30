@@ -1,7 +1,6 @@
 import * as d3 from 'd3';
 
 import { applyColors, isDark } from './color_utils.js';
-
 import { resetLayout, setHost, saveLayout, openSource } from './actions.js';
 import { createToolbar, createExportPanel } from './toolbar.js';
 
@@ -17,7 +16,8 @@ const DEFAULT_THEME = {
 
 const FONT_SIZE = 12;
 
-// Cursors tell what the mouse does: pan the map, or move an item. Texts and arrows let the mouse through to what they are drawn on.
+// Cursors tell what the mouse does: pan the map, or move an item. Texts and arrows let the
+// mouse through to what they are drawn on.
 const STYLE = `
 #MetroMapSvg { cursor: grab; }
 #MetroMapSvg text, #MetroMapSvg .edge-arrows { pointer-events: none; }
@@ -27,7 +27,7 @@ const STYLE = `
 .subworkflow-grip:hover, .dragging .subworkflow-grip { opacity: 1; }
 `;
 
-// Creates in the container the svg and everything metroflow needs (controls, panels).
+// Creates in the container the svg and everything metroflow needs (controls, export panel).
 function setupContainer(containerOption, background) {
     const container = typeof containerOption === "string" ? document.querySelector(containerOption) : containerOption;
 
@@ -84,7 +84,6 @@ export function renderMetroflow(metroflowJSONData, options) {
     const contrasted = (color, k) => isDark(theme.background) ? d3.color(color).brighter(2 * k) : d3.color(color).darker(k);
     const { svg: svgRef, root: rootElement, previousTransform } = setupContainer(options.container, theme.background);
 
-
     // Collapses the deepest expanded subworkflows
     function collapseDeepest() {
         const expanded = Object.keys(workflowData.subworkflows).filter(id => !collapsedSubworkflows.has(id) && !hasCollapsedAncestor(id));
@@ -134,7 +133,6 @@ export function renderMetroflow(metroflowJSONData, options) {
 
     // Distance (in screen pixels) under which a press is a click rather than a drag
     const CLICK_DISTANCE = 4;
-
 
     function getDepth(swId) {
         return swId.split(".").length;
