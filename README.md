@@ -30,14 +30,13 @@ Related blog posts:
 
 ### Metro map preview
 
-Select **Preview metro map** above a workflow to see it as an interactive metro map, with every subworkflow that it calls. Each process is a station, and lines show how data flows between them. Lines that share a condition have the same color, and thin lines are shortcuts, i.e. there is also a longer route between the same stations.
+Select **Preview metro map** above a workflow to see it as an interactive metro map, with every subworkflow that it calls. Each process is a station, and lines show how data flows between them. Lines that share a condition have the same color, from the palette of nf-core metro maps, and thin lines are shortcuts, i.e. there is also a longer route between the same stations.
 
 - Double-click a subworkflow to collapse or expand it. They are all collapsed initially. Use the buttons to expand or collapse one level at a time.
 - Right-click a station, collapsed subworkflow, or line to open its code or condition.
 - Drag the map to pan, and scroll to zoom.
 - Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
-- The default colors are those of nf-core metro maps. Other palettes are available in the appearance panel.
-- Use the buttons to change the appearance, reset the layout, or export the map as SVG or PNG.
+- Use the buttons to reset the layout, or export the map as SVG or PNG.
 
 The map is updated when you save one of its scripts. It requires a version of the Nextflow language server that supports the `nextflow.server.previewPipeline` command.
 

@@ -1,7 +1,7 @@
 // Actions of the metro map controls which do not depend on the map rendering: fullscreen,
 // export as SVG/PNG, and the layout reset. No dependency besides the browser.
 
-import { storage, getLayoutKey, AESTHETICS_KEY } from './storage.js';
+import { storage, getLayoutKey } from './storage.js';
 
 // What the map asks of the page it is embedded in. The defaults use the browser; a page
 // where these are not available (e.g. a VS Code webview) replaces them with setHost.
@@ -205,13 +205,12 @@ export async function copyPNG(svgEl, scale = 1) {
     return rendered.scale;
 }
 
-// Forgets the layout and the appearance, and reloads to start from the original map
+// Forgets the layout, and reloads to start from the original map
 export function resetLayout() {
-    if (!storage.getItem(getLayoutKey()) && !storage.getItem(AESTHETICS_KEY)) {
+    if (!storage.getItem(getLayoutKey())) {
         host.notify("No layout is currently saved.");
         return;
     }
     storage.removeItem(getLayoutKey());
-    storage.removeItem(AESTHETICS_KEY);
     host.reload();
 }

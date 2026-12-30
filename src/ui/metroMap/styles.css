@@ -30,7 +30,7 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
   display: block;
 }
 
-/* The controls and panels of MetroFlow, in the colors of the editor. Its own
+/* The controls of MetroFlow, in the colors of the editor. Its own
    styles are added after these, hence the more specific selectors. */
 #metroflow-container .metroflow-toolbar .metroflow-btn {
   background: var(--vscode-button-secondaryBackground);
@@ -44,8 +44,7 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
   color: var(--vscode-editorHoverWidget-foreground);
   border: 1px solid var(--vscode-editorHoverWidget-border);
 }
-#metroflow-container .metroflow-export-panel,
-#metroflow-container .metro-aesthetics-panel {
+#metroflow-container .metroflow-export-panel {
   background: var(--vscode-editorWidget-background);
   color: var(--vscode-editorWidget-foreground);
   border: 1px solid var(--vscode-editorWidget-border, transparent);
@@ -58,31 +57,17 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
   );
 }
 #metroflow-container .metroflow-export-panel small,
-#metroflow-container .metro-aesthetics-panel .ma-hint,
-#metroflow-container .metroflow-export-panel .mf-close,
-#metroflow-container .metro-aesthetics-panel .ma-close {
+#metroflow-container .metroflow-export-panel .mf-close {
   color: var(--vscode-descriptionForeground);
 }
-#metroflow-container .metroflow-export-panel button.mf-action,
-#metroflow-container .metro-aesthetics-panel .ma-btn {
+#metroflow-container .metroflow-export-panel button.mf-action {
   background: var(--vscode-button-secondaryBackground);
   color: var(--vscode-button-secondaryForeground);
   border-color: transparent;
 }
-#metroflow-container .metroflow-export-panel button.mf-action:hover,
-#metroflow-container .metro-aesthetics-panel .ma-btn:hover {
+#metroflow-container .metroflow-export-panel button.mf-action:hover {
   background: var(--vscode-button-secondaryHoverBackground);
 }
 #metroflow-container .metroflow-export-panel .mf-status.error {
   color: var(--vscode-errorForeground);
-}
-#metroflow-container .metro-aesthetics-panel select,
-#metroflow-container .metro-aesthetics-panel .ma-palette {
-  background: var(--vscode-dropdown-background);
-  color: var(--vscode-dropdown-foreground);
-  border-color: var(--vscode-dropdown-border, transparent);
-}
-#metroflow-container .metro-aesthetics-panel .ma-palette.active {
-  border-color: var(--vscode-focusBorder);
-  box-shadow: none;
 }

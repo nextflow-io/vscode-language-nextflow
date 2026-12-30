@@ -201,16 +201,8 @@ async function saveFile(
   }
 }
 
-/** The key under which MetroFlow saves the appearance. */
-const APPEARANCE_KEY = "metro-aesthetics";
-
-/**
- * What MetroFlow saves: the layout of each map in the workspace, and the
- * appearance of all maps for all workspaces.
- */
+/** What MetroFlow saves: the layout of each map in the workspace. */
 class MetroMapStorage {
-  private static readonly APPEARANCE = "nextflow.metroMap.appearance";
-
   private readonly layoutKey: string;
 
   constructor(
@@ -221,30 +213,13 @@ class MetroMapStorage {
     this.layoutKey = `nextflow.metroMap.layout:${vscode.Uri.parse(uri)}#${name ?? ""}`;
   }
 
-  private layout(): Record<string, string> {
-    return this.context.workspaceState.get(this.layoutKey, {});
-  }
-
   all(): Record<string, string> {
-    const appearance = this.context.globalState.get<string>(
-      MetroMapStorage.APPEARANCE
-    );
-    return {
-      ...this.layout(),
-      ...(appearance !== undefined && { [APPEARANCE_KEY]: appearance })
-    };
+    return this.context.workspaceState.get(this.layoutKey, {});
   }
 
   /** Save a value, or remove it if it is null. */
   async set(key: string, value: string | null) {
-    if (key === APPEARANCE_KEY) {
-      await this.context.globalState.update(
-        MetroMapStorage.APPEARANCE,
-        value ?? undefined
-      );
-      return;
-    }
-    const { [key]: _, ...rest } = this.layout();
+    const { [key]: _, ...rest } = this.all();
     await this.context.workspaceState.update(
       this.layoutKey,
       value !== null ? { ...rest, [key]: value } : rest

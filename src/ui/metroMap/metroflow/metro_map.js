@@ -2,21 +2,23 @@ import * as d3 from 'd3';
 
 import { applyColors, isDark } from './color_utils.js';
 import { resolveOverlaps, nearestFreeMove } from './collision.js';
-import { createAestheticsPanel, loadAesthetics, saveAesthetics, clearAesthetics, getPaletteVariant } from './aesthetics.js';
 
 import { toggleFullscreen, resetLayout, setHost, openSource } from './actions.js';
 import { storage, setStorage, getLayoutKey } from './storage.js';
 import { createToolbar, createExportPanel, CONTROLS } from './toolbar.js';
 
-// Colors of the map, which a page can change to match its own (options.theme)
+// Colors and font of the map, which a page can change to match its own (options.theme)
 const DEFAULT_THEME = {
     background: "#fff",              // behind the map
     text: "#000",                    // station labels
+    fontFamily: "sans-serif",
     grid: "#DEE2E6",
     stationFill: "white",
     stationStroke: "#525252ff",
     terminusFill: "#7B7B7B",         // inputs and outputs of the workflow
 };
+
+const FONT_SIZE = 12;
 
 // Cursors tell what the mouse does: pan the map, or move an item. Texts and arrows let the mouse through to what they are drawn on.
 const STYLE = `
@@ -70,14 +72,8 @@ function setupContainer(containerOption, background) {
 // options.groupMargin: space between a subworkflow box and what it contains.
 // options.controls: true (all controls, default), false (none), or the list
 //   of the controls to show, among "fullscreen", "export", "collapse",
-//   "appearance", "resetLayout".
-// options.aesthetics: default aesthetics chosen by the developer, e.g.
-//   { fontFamily: "Georgia, serif", fontSize: 14, palette: "custom", customColors: ["#ff0000", "#00ff00"],
-//     subworkflowColors: "grey", avoidOverlap: true }
-// palette is one of the names of COLOR_VARIANTS (color_utils.js) or "custom",
-// subworkflowColors is "grey" or "palette".
-// What the user picks in the appearance panel takes precedence over these defaults.
-// options.theme: colors of the map, any of those of DEFAULT_THEME, e.g. { background: "#1e1e1e", text: "#ccc" }.
+//   "resetLayout".
+// options.theme: colors and font of the map, any of those of DEFAULT_THEME, e.g. { background: "#1e1e1e", text: "#ccc" }.
 //   Subworkflow backgrounds follow: on a dark background they are dark shades.
 // options.host: replaces what the map does with the browser, for pages where it is not
 //   available (e.g. a VS Code webview). Any of:
@@ -91,7 +87,7 @@ function setupContainer(containerOption, background) {
 //   keep its zoom and pan instead of fitting the map to the view (default: false).
 // options.layoutKey: key under which the layout of this map is saved (default: the same for
 //   all maps), e.g. the name of the workflow, so that each map keeps its own layout.
-// options.storage: where the layout and the appearance are saved, instead of the local storage
+// options.storage: where the layout is saved, instead of the local storage
 //   of the browser: { getItem(key), setItem(key, value), removeItem(key) }, synchronous.
 // options.export: what the export panel offers besides SVG, e.g. { pngScales: [3], copy: false }
 //   pngScales: PNG resolutions among 1, 2 and 3 (default: all); copy: PNG copy buttons (default: true)
@@ -143,29 +139,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         const node = currentNodes.find(n => n.cluster === id && n.collapsed);
         return node ? { x: node.x, y: node.y } : null;
     }
-
-    // Redraws the map with new aesthetics, keeping the current zoom
-    function setAesthetics(newAesthetics, persist = true) {
-
-        aesthetics = newAesthetics;
-        if (persist) saveAesthetics(aesthetics);
-        conditionColor = applyColors(workflowData, getPaletteVariant(aesthetics), aesthetics.subworkflowColors !== "palette", theme.background);
-        renderGraph();
-    }
-
-    // Only one panel (appearance / export) is open at a time
-    function toggleAestheticsPanel() {
-        exportPanel?.hide();
-        aestheticsPanel?.toggle();
-    }
-    function toggleExportPanel() {
-        aestheticsPanel?.hide();
-        exportPanel?.toggle();
-    }
-
-    let aesthetics = loadAesthetics(options.aesthetics);
-    let aestheticsPanel = null;
-    let conditionColor = null;
 
     let workflowData = {};
     let layoutState = {};
@@ -301,9 +274,9 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         svg.call(zoomBehavior);
         const zoomGroup = svg.append("g").attr("class", "zoom-group");
 
-        // Text aesthetics: subworkflow titles are slightly bigger than node labels
-        const labelFontSize = aesthetics.fontSize;
-        const subworkflowFontSize = aesthetics.fontSize + 2;
+        // Subworkflow titles are slightly bigger than node labels
+        const labelFontSize = FONT_SIZE;
+        const subworkflowFontSize = FONT_SIZE + 2;
 
         const subworkflows = Object.entries(workflowData.subworkflows)
             .map(([path, workflow]) => ({ id: path, label: workflow.label, color: workflow.color, condition: workflow.condition, nodes: workflow.nodes }))
@@ -418,7 +391,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                 // Optionally, add label
                 group.append("text")
                     .attr("font-weight", "700")
-                    .style("font-family", aesthetics.fontFamily)
+                    .style("font-family", theme.fontFamily)
                     .style("font-size", `${subworkflowFontSize}px`)
                     .attr("fill", contrasted(d.color, 2))
                     .attr("dx", gripWidth)
@@ -634,7 +607,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             .attr("text-anchor", "middle")
             .attr("x", d => d.x)
             .attr("y", d => d.y)
-            .style("font-family", aesthetics.fontFamily)
+            .style("font-family", theme.fontFamily)
             .style("font-size", `${labelFontSize}px`)
             .attr("fill", theme.text)
             .text(d => d.label);
@@ -697,7 +670,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         // Pushes apart overlapping nodes once the map is drawn (initial layout, uncollapsed
         // subworkflows, bigger text...). Pinned nodes do not move. Returns true if nodes were moved.
         function separateNodes(pinnedIds = new Set(), maxIterations = 30) {
-            if (!aesthetics.avoidOverlap) return false;
             const items = nodes
                 .filter(n => nodeBoxes.has(n.id))
                 .map(n => ({ id: n.id, x: n.x, y: n.y, box: nodeBoxes.get(n.id) }));
@@ -802,14 +774,11 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         // Dropped nodes overlapping others glide to the closest free spot, then onSettled is called
         function settleDroppedNodes(droppedNodes, onSettled) {
             finishSettling();
-            let move = null;
-            if (aesthetics.avoidOverlap) {
-                const ids = new Set(droppedNodes.map(n => n.id));
-                const toItem = n => ({ id: n.id, x: n.x, y: n.y, box: nodeBoxes.get(n.id) });
-                const moving = droppedNodes.filter(n => nodeBoxes.has(n.id)).map(toItem);
-                const obstacles = nodes.filter(n => !ids.has(n.id) && nodeBoxes.has(n.id)).map(toItem);
-                move = nearestFreeMove(moving, obstacles, { padding: NODE_SPACING });
-            }
+            const ids = new Set(droppedNodes.map(n => n.id));
+            const toItem = n => ({ id: n.id, x: n.x, y: n.y, box: nodeBoxes.get(n.id) });
+            const moving = droppedNodes.filter(n => nodeBoxes.has(n.id)).map(toItem);
+            const obstacles = nodes.filter(n => !ids.has(n.id) && nodeBoxes.has(n.id)).map(toItem);
+            const move = nearestFreeMove(moving, obstacles, { padding: NODE_SPACING });
             if (!move || (move.dx === 0 && move.dy === 0)) {
                 onSettled();
                 return;
@@ -970,18 +939,8 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     }
 
     workflowData = metroflowJSONData;
-    conditionColor = applyColors(workflowData, getPaletteVariant(aesthetics), aesthetics.subworkflowColors !== "palette", theme.background);
+    const conditionColor = applyColors(workflowData, theme.background);
 
-    aestheticsPanel = createAestheticsPanel(
-        rootElement,
-        () => aesthetics,
-        newAesthetics => setAesthetics(newAesthetics),
-        () => {
-            clearAesthetics();
-            setAesthetics(loadAesthetics(options.aesthetics), false);
-        },
-        theme.background
-    );
     layoutState = loadSavedLayout();
     collapsedSubworkflows = new Set(layoutState.collapsedSubworkflows);
 
@@ -992,10 +951,9 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         exportPanel = createExportPanel(rootElement, svgRef, options.export);
         createToolbar(rootElement, {
             fullscreen: () => toggleFullscreen(rootElement),
-            export: toggleExportPanel,
+            export: () => exportPanel.toggle(),
             collapse: collapseDeepest,
             expand: expandOutermost,
-            appearance: toggleAestheticsPanel,
             resetLayout: resetLayout
         }, names);
     }

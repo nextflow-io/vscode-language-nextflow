@@ -1,11 +1,9 @@
-// Where metroflow keeps the layout of the map (positions, hidden and collapsed nodes...) and the
-// appearance chosen by the user. By default, the local storage of the browser, where every map
+// Where metroflow keeps the layout of the map (positions, hidden and collapsed nodes...). By default, the local storage of the browser, where every map
 // shares the same layout unless the page gives each map its own key (options.layoutKey). A page
 // where the local storage is not suitable (e.g. a VS Code webview) gives its own storage
 // (options.storage), with the same synchronous getItem / setItem / removeItem.
 
 const DEFAULT_LAYOUT_KEY = "metro-layout-state";
-export const AESTHETICS_KEY = "metro-aesthetics";
 
 const browserStorage = {
     getItem(key) {

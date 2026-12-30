@@ -1,4 +1,4 @@
-// Controls of the metro map (fullscreen, export, collapse, appearance...), built by
+// Controls of the metro map (fullscreen, export, collapse...), built by
 // metroflow itself so that the map works the same wherever it is embedded.
 
 import { copyPNG, downloadPNG, downloadSVG } from './actions.js';
@@ -9,7 +9,6 @@ export const CONTROLS = [
     { name: "export", label: "Export Map", group: 0 },
     { name: "expand", label: "Expand Subworkflows", group: 1 },
     { name: "collapse", label: "Collapse Subworkflows", group: 1 },
-    { name: "appearance", label: "Appearance", group: 2 },
     { name: "resetLayout", label: "Reset Layout", group: 3 },
 ];
 
@@ -19,7 +18,6 @@ const ICONS = {
     export: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
     expand: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
     collapse: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
-    appearance: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/>',
     resetLayout: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
 };
 

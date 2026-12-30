@@ -17,8 +17,7 @@ const readJson = (id: string) =>
   JSON.parse(document.getElementById(id)!.textContent!);
 
 /**
- * The layout of this map and the appearance, which the extension saves, since
- * all webviews share the same local storage.
+ * The layout of this map, which the extension saves, since all webviews share the same local storage.
  */
 const stored: Record<string, string> = readJson("metro-map-storage");
 const storage = {
@@ -37,14 +36,15 @@ const storage = {
   }
 };
 
-/** The colors of the editor. A color that the theme lacks has a default. */
+/** The colors and font of the editor. What the theme lacks has a default. */
 function editorTheme() {
   const style = getComputedStyle(document.documentElement);
-  const color = (name: string) =>
+  const value = (name: string) =>
     style.getPropertyValue(`--vscode-${name}`).trim() || undefined;
   const theme = {
-    background: color("editor-background"),
-    text: color("editor-foreground")
+    background: value("editor-background"),
+    text: value("editor-foreground"),
+    fontFamily: value("font-family")
   };
   return Object.fromEntries(
     Object.entries(theme).filter(([, value]) => value !== undefined)
@@ -80,7 +80,6 @@ async function main() {
       groupMargin: GROUP_MARGIN,
       storage,
       theme: editorTheme(),
-      aesthetics: { palette: "nfcore" },
       keepView: true,
       export: { pngScales: [3], copy: false },
       // what a webview can't do itself

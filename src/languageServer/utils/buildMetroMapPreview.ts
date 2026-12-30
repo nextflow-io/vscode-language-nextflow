@@ -6,7 +6,7 @@ import type { PipelineGraph } from "../../shared/pipelineGraph";
 /**
  * Build the page of the metro map, which is drawn by `src/ui/metroMap`.
  *
- * @param stored what was saved for this map, i.e. its layout and appearance
+ * @param stored what was saved for this map, i.e. its layout
  */
 export function buildMetroMapPreview(
   graph: PipelineGraph,
