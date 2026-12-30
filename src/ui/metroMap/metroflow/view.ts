@@ -15,6 +15,7 @@ const VIEW_MARGIN = 40;
 const STYLE = `
 #MetroMapSvg { cursor: grab; }
 #MetroMapSvg text, #MetroMapSvg .edge-arrows { pointer-events: none; }
+#MetroMapSvg .edge.route { cursor: pointer; }
 #MetroMapSvg .station, #MetroMapSvg .subworkflow-grip { cursor: move; }
 #MetroMapSvg.panning, #MetroMapSvg.panning *, #MetroMapSvg.dragging, #MetroMapSvg.dragging * { cursor: grabbing !important; }
 .subworkflow-grip { opacity: 0.55; }

@@ -10,7 +10,7 @@ import type {
 import { showContextMenu, type MenuItem } from "./contextMenu";
 import { createLayout, GROUP_MARGIN } from "./layout";
 import { buildMetroMap, conditionText, type Source } from "./metroMap";
-import { renderMetroflow } from "./metroflow/renderMetroflow";
+import { renderMetroflow, type RouteState } from "./metroflow/renderMetroflow";
 
 const vscode = window.acquireVsCodeApi();
 const post = (message: MetroMapRequest) => vscode.postMessage(message);
@@ -55,7 +55,7 @@ async function main() {
   let savedLayout: SavedLayout | null = readJson("metro-map-layout");
   let model = buildMetroMap(readJson("metro-map-data") as PipelineGraph);
 
-  const lineColors = new Map<string, number>();
+  let routes: RouteState = { colors: new Map() };
 
   const render = () => {
     const { map, sources } = model;
@@ -64,7 +64,7 @@ async function main() {
       layout,
       groupMargin: GROUP_MARGIN,
       savedLayout,
-      lineColors,
+      routes,
       theme: editorTheme(),
       // what a webview can't do itself
       host: {
@@ -82,7 +82,7 @@ async function main() {
           post({ type: "saveLayout", layout });
         },
         reload() {
-          lineColors.clear();
+          routes = { colors: new Map() };
           render();
         },
         openMenu(event, id, { onlyConditions }) {

@@ -34,6 +34,7 @@ Select **Preview metro map** above a workflow to see it as an interactive metro 
 
 - Double-click a subworkflow to collapse or expand it. They are all collapsed initially. Use the buttons to expand or collapse one level at a time.
 - Right-click a station, collapsed subworkflow, or line to open its definition, call, or conditions. A line has the conditions of the station that it leaves.
+- Click a colored line to highlight its route. Click it again, or anywhere else on the map, to show all of them.
 - Drag the map to pan, and scroll to zoom.
 - Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
 - Use the buttons to reset the layout, or export the map as SVG or PNG.

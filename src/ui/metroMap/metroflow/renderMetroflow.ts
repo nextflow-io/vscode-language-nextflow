@@ -7,6 +7,7 @@ import { getFacts } from "../facts";
 import { assignColors, findRoutes } from "../routes";
 import { getLineColor, getSubworkflowColors, MAX_ROUTES } from "./colors";
 import { enableDragging } from "./dragging";
+import { highlightRoute } from "./highlight";
 import { createLines } from "./lines";
 import {
   getDepth,
@@ -23,6 +24,14 @@ import { DEFAULT_THEME, type Theme } from "./theme";
 import { createExportPanel, createToolbar } from "./toolbar";
 import { createView } from "./view";
 
+/** What the map remembers of its routes when it is drawn again. */
+export interface RouteState {
+  /** The last color of each connection. */
+  colors: Map<string, number>;
+  /** The color of the route that is highlighted, if any. */
+  highlighted?: number;
+}
+
 export interface MetroflowOptions {
   /** Must have a size, the map fills it. */
   container: HTMLElement;
@@ -32,8 +41,8 @@ export interface MetroflowOptions {
   groupMargin: number;
   /** What was last given to `host.saveLayout` for this map, if any. */
   savedLayout: SavedLayout | null;
-  /** The last color of each line, which the map updates to keep them. */
-  lineColors: Map<string, number>;
+  /** Updated by the map. */
+  routes: RouteState;
   /** On a dark background, the backgrounds of the subworkflows are dark shades. */
   theme?: Partial<Theme>;
   /** What the map asks of the page it is embedded in. */
@@ -111,7 +120,7 @@ export function renderMetroflow(
       MAX_ROUTES,
       (id) => facts.get(id)!
     );
-    const colors = assignColors(routes, options.lineColors);
+    const colors = assignColors(routes, options.routes.colors);
     routes.forEach((route, i) =>
       route.forEach((edge) => (edge.route = colors[i]))
     );
@@ -146,19 +155,46 @@ export function renderMetroflow(
       graph,
       stations.boxes,
       (route) => getLineColor(route, theme.background),
-      // a line has the conditions of the station that it leaves
-      (event, from) =>
-        host.openMenu(event, from.collapsed?.path ?? from.id, {
-          onlyConditions: true
-        })
+      {
+        // a line has the conditions of the station that it leaves
+        openMenu: (event, from) =>
+          host.openMenu(event, from.collapsed?.path ?? from.id, {
+            onlyConditions: true
+          }),
+        selectRoute: (route) =>
+          highlight(route === options.routes.highlighted ? undefined : route)
+      }
     );
+    const highlight = (route: number | undefined) => {
+      options.routes.highlighted = route;
+      highlightRoute(layers, graph, route);
+    };
     subworkflows.update();
     lines.update();
+
+    // the route may be gone since the map was last drawn
+    const { highlighted } = options.routes;
+    highlight(
+      graph.edges.some((edge) => edge.route === highlighted)
+        ? highlighted
+        : undefined
+    );
+    d3.select(view.svg).on("click", () => highlight(undefined));
 
     enableDragging(
       view,
       graph,
-      { stations, lines, subworkflows },
+      {
+        stations,
+        lines: {
+          update(nodeIds) {
+            lines.update(nodeIds);
+            // the arrows are new
+            highlightRoute(layers, graph, options.routes.highlighted);
+          }
+        },
+        subworkflows
+      },
       {
         move({ id, x, y }) {
           savedLayout.positions[id] = { x, y };

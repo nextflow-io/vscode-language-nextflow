@@ -26,7 +26,11 @@ export function createLines(
   { nodes, nodesById, edges }: ShownGraph,
   nodeBoxes: Map<string, Box>,
   colorOf: (route: number | undefined) => string,
-  openMenu: (event: MouseEvent, from: MapNode) => void
+  actions: {
+    openMenu(event: MouseEvent, from: MapNode): void;
+    /** Called for a click on a line of a route. */
+    selectRoute(route: number): void;
+  }
 ): Lines {
   layers.lines
     .selectAll("path.edge")
@@ -40,7 +44,13 @@ export function createLines(
     .attr("stroke-opacity", (d) => (d.shortcut ? 0.45 : null))
     .on("contextmenu", (event, d) => {
       event.preventDefault();
-      openMenu(event, nodesById.get(d.A)!);
+      actions.openMenu(event, nodesById.get(d.A)!);
+    })
+    .filter((d) => d.route !== undefined)
+    .classed("route", true)
+    .on("click", (event, d) => {
+      event.stopPropagation(); // a click elsewhere on the map selects none
+      actions.selectRoute(d.route!);
     });
 
   /**
