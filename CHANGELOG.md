@@ -6,7 +6,7 @@ See [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to
 
 ## [Unreleased]
 
-- Add metro map preview for workflows, drawn with [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow)
+- Add metro map preview for workflows, based on [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow)
 
 ## [1.8.1] - 2026-10-21
 

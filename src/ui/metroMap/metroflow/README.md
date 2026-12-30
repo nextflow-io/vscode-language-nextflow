@@ -1,8 +1,8 @@
 # MetroFlow
 
-A modified copy of [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow) by George Marchment, from commit `1784e61`. It is distributed under the MIT license, see [LICENSE](LICENSE).
+The drawing code of the metro map preview. It is based on [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow) by George Marchment, from commit `1784e61`, and evolves independently of it. MetroFlow is distributed under the MIT license, see [LICENSE](LICENSE).
 
-The files keep the style of the original (they are excluded from Prettier) so that changes can be compared and ported in both directions. The main differences are:
+The files still have the style of the original, and are excluded from Prettier. The main differences are:
 
 - What is shown is laid out again each time a subworkflow is collapsed or expanded, with the `layout` option. The original takes the position of every station as input, and puts a collapsed subworkflow at the centre of its stations.
 - Shortcuts, i.e. lines that bypass a longer route, are thin.

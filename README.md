@@ -40,7 +40,7 @@ Select **Preview metro map** above a workflow to see it as an interactive metro 
 
 The map is updated when you save one of its scripts. It requires a version of the Nextflow language server that supports the `nextflow.server.previewPipeline` command.
 
-The metro map is drawn by [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow), created by George Marchment at Université Paris-Saclay.
+The metro map is based on [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow), created by George Marchment at Université Paris-Saclay.
 
 ### Project view
 

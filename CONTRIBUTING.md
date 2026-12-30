@@ -52,7 +52,7 @@ A webview cannot import `vscode` no matter how the project is arranged. To reach
 
 The language server returns the graph of a pipeline (`nextflow.server.previewPipeline`), and everything else happens in the webview: `metroMap.ts` converts the graph, `layout.ts` places what is shown with Graphviz, and `metroflow/` draws it. The layout runs each time a subworkflow is collapsed or expanded. The extension host only fetches the graph, opens files, and saves the layout. Run the tests with `npm run test:metro-map`.
 
-`metroflow/` is a modified copy of MetroFlow, see its [README](src/ui/metroMap/metroflow/README.md).
+`metroflow/` is based on MetroFlow and evolves independently of it, see its [README](src/ui/metroMap/metroflow/README.md).
 
 ## Publishing
 
