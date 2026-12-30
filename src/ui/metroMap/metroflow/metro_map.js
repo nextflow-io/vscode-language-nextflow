@@ -64,7 +64,6 @@ function setupContainer(containerOption, background) {
 //   again with the same container replaces the map, and keeps its zoom and pan.
 // options.layout(nodes, edges): places what is shown, each time that a subworkflow is collapsed
 //   or expanded, see createLayout in ../layout.ts.
-// options.collapsed: paths of the subworkflows that are collapsed when no layout is saved.
 // options.groupMargin: space between a subworkflow box and what it contains.
 // options.theme: colors and font of the map, any of those of DEFAULT_THEME, e.g. { background: "#1e1e1e", text: "#ccc" }.
 //   Subworkflow backgrounds follow: on a dark background they are dark shades.
@@ -198,7 +197,7 @@ export function renderMetroflow(metroflowJSONData, options) {
 
 
     function saveLayoutState() {
-        layoutState.collapsedSubworkflows = Array.from(collapsedSubworkflows);
+        layoutState.expanded = Object.keys(workflowData.subworkflows).filter(id => !collapsedSubworkflows.has(id));
         saveLayout(layoutState);
     }
 
@@ -834,8 +833,9 @@ export function renderMetroflow(metroflowJSONData, options) {
     workflowData = metroflowJSONData;
     const conditionColor = applyColors(workflowData, theme.background);
 
-    layoutState = options.savedLayout ?? { positions: {}, collapsedSubworkflows: options.collapsed };
-    collapsedSubworkflows = new Set(layoutState.collapsedSubworkflows);
+    layoutState = options.savedLayout ?? { positions: {}, expanded: [] };
+    // The expanded ones are saved, so that one that is added to the workflow starts collapsed
+    collapsedSubworkflows = new Set(Object.keys(workflowData.subworkflows).filter(id => !layoutState.expanded.includes(id)));
 
     const exportPanel = createExportPanel(rootElement, svgRef);
     createToolbar(rootElement, {

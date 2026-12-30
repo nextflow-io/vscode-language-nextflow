@@ -58,7 +58,6 @@ async function main() {
     renderMetroflow(map, {
       container: "#metroflow-container",
       layout,
-      collapsed: Object.keys(map.subworkflows),
       groupMargin: GROUP_MARGIN,
       savedLayout,
       theme: editorTheme(),

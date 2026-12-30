@@ -5,8 +5,6 @@ import type { MetroMap } from "../metroMap";
 export interface MetroflowOptions {
   container: string | HTMLElement;
   layout: (nodes: LayoutNode[], edges: LayoutEdge[]) => Layout;
-  /** The subworkflows that are collapsed when there is no saved layout. */
-  collapsed: string[];
   groupMargin: number;
   /** What was last given to `host.saveLayout`. */
   savedLayout: SavedLayout | null;

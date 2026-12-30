@@ -58,7 +58,8 @@ export interface OpenTarget {
 export interface SavedLayout {
   /** The stations that were moved, by id. */
   positions: Record<string, { x: number; y: number }>;
-  collapsedSubworkflows: string[];
+  /** The paths of the subworkflows that are expanded. */
+  expanded: string[];
 }
 
 /** What the metro map asks of the extension. */
