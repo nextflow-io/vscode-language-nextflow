@@ -3,14 +3,13 @@ import * as d3 from 'd3';
 import { applyColors, isDark } from './color_utils.js';
 
 import { resetLayout, setHost, saveLayout, openSource } from './actions.js';
-import { createToolbar, createExportPanel, CONTROLS } from './toolbar.js';
+import { createToolbar, createExportPanel } from './toolbar.js';
 
 // Colors and font of the map, which a page can change to match its own (options.theme)
 const DEFAULT_THEME = {
     background: "#fff",              // behind the map
     text: "#000",                    // station labels
     fontFamily: "sans-serif",
-    grid: "#DEE2E6",
     stationFill: "white",
     stationStroke: "#525252ff",
     terminusFill: "#7B7B7B",         // inputs and outputs of the workflow
@@ -32,8 +31,7 @@ const STYLE = `
 function setupContainer(containerOption, background) {
     const container = typeof containerOption === "string" ? document.querySelector(containerOption) : containerOption;
 
-    // Rendering again in the same container replaces the previous map (its zoom and pan can be
-    // kept, see options.keepView)
+    // Rendering again in the same container replaces the previous map, but keeps its zoom and pan
     const previous = container.querySelector(":scope > .metroflow-root");
     const previousSvg = previous?.querySelector("svg");
     const previousTransform = previousSvg && previousSvg.__zoom ? d3.zoomTransform(previousSvg) : null;
@@ -63,29 +61,21 @@ function setupContainer(containerOption, background) {
 //
 // options.container: element (or CSS selector) in which metroflow draws the map with its
 //   controls. It must have a size (e.g. a height), the map fills it. Calling renderMetroflow
-//   again with the same container replaces the map.
+//   again with the same container replaces the map, and keeps its zoom and pan.
 // options.layout(nodes, edges): places what is shown, each time that a subworkflow is collapsed
 //   or expanded, see createLayout in ../layout.ts.
 // options.collapsed: paths of the subworkflows that are collapsed when no layout is saved.
 // options.groupMargin: space between a subworkflow box and what it contains.
-// options.controls: true (all controls, default), false (none), or the list
-//   of the controls to show, among "export", "collapse",
-//   "resetLayout".
 // options.theme: colors and font of the map, any of those of DEFAULT_THEME, e.g. { background: "#1e1e1e", text: "#ccc" }.
 //   Subworkflow backgrounds follow: on a dark background they are dark shades.
-// options.host: replaces what the map does with the browser, for pages where it is not
-//   available (e.g. a VS Code webview). Any of:
-//   saveFile(filename, blob): save an export (default: download it)
+// options.host: what the map asks of the page it is embedded in:
+//   saveFile(filename, blob): save an export
 //   saveLayout(layout): keep the layout for the next time, or forget it if it is null
-//   reload(): show the map again after the layout changed (default: reload the page)
+//   reload(): show the map again after the layout changed
 //   openSource(id, { onlyConditions }): open the code or a condition of a station (by id) or a
 //     subworkflow (by path) in an editor
-// options.keepView: when the map replaces one drawn in the same container (e.g. updated data),
-//   keep its zoom and pan instead of fitting the map to the view (default: false).
 // options.savedLayout: what was last given to host.saveLayout for this map, if any.
-// options.export: what the export panel offers besides SVG, e.g. { pngScales: [3], copy: false }
-//   pngScales: PNG resolutions among 1, 2 and 3 (default: all); copy: PNG copy buttons (default: true)
-export function renderMetroflow(metroflowJSONData, options = {}) {
+export function renderMetroflow(metroflowJSONData, options) {
 
     setHost(options.host);
 
@@ -95,7 +85,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     const contrasted = (color, k) => isDark(theme.background) ? d3.color(color).brighter(2 * k) : d3.color(color).darker(k);
     const { svg: svgRef, root: rootElement, previousTransform } = setupContainer(options.container, theme.background);
 
-    let exportPanel = null;
 
     // Collapses the deepest expanded subworkflows
     function collapseDeepest() {
@@ -526,7 +515,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             if (d.collapsed) {
                 // Draw square for collapsed node
                 group.append("rect")
-                    .attr("type", "subworkflow")
                     .attr("x", -30)
                     .attr("y", -15)
                     .attr("width", 60)
@@ -549,7 +537,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                 const isTerminus = d.kind === "input" || d.kind === "output";
                 group.append("circle")
                     .attr("r", isTerminus ? 7 : 10)
-                    .attr("type", "node")
                     .attr("fill", isTerminus ? theme.terminusFill : theme.stationFill)
                     .attr("stroke", theme.stationStroke)
                     .attr("stroke-width", 4)
@@ -832,12 +819,10 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             svgEl.call(zoomBehavior.transform, initialTransform);
         }
 
-        if (!recenter && !hasRendered && options.keepView && previousTransform) {
-            // the map replaces one shown in the same container: same zoom and pan
-            d3.select(svgRef).call(zoomBehavior.transform, previousTransform);
-        } else if (recenter || !hasRendered) {
+        if (recenter || (!hasRendered && !previousTransform)) {
             centerGraph();
         } else {
+            // same zoom and pan as before, or as the map that this one replaces
             let transform = hasRendered ? transformBefore : previousTransform;
             const center = anchor && centerOf(anchor.id);
             if (center) transform = transform.translate(anchor.x - center.x, anchor.y - center.y);
@@ -852,18 +837,13 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     layoutState = options.savedLayout ?? { positions: {}, collapsedSubworkflows: options.collapsed };
     collapsedSubworkflows = new Set(layoutState.collapsedSubworkflows);
 
-    // Controls, shown by default when metroflow manages the container
-    const showControls = options.controls ?? true;
-    if (showControls) {
-        const names = Array.isArray(showControls) ? showControls : CONTROLS.map(c => c.name);
-        exportPanel = createExportPanel(rootElement, svgRef, options.export);
-        createToolbar(rootElement, {
-            export: () => exportPanel.toggle(),
-            collapse: collapseDeepest,
-            expand: expandOutermost,
-            resetLayout: resetLayout
-        }, names);
-    }
+    const exportPanel = createExportPanel(rootElement, svgRef);
+    createToolbar(rootElement, {
+        export: exportPanel.toggle,
+        collapse: collapseDeepest,
+        expand: expandOutermost,
+        resetLayout
+    });
 
     renderGraph();
 }

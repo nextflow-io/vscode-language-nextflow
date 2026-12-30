@@ -62,8 +62,6 @@ async function main() {
       groupMargin: GROUP_MARGIN,
       savedLayout,
       theme: editorTheme(),
-      keepView: true,
-      export: { pngScales: [3], copy: false },
       // what a webview can't do itself
       host: {
         saveFile(filename, blob) {

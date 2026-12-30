@@ -11,9 +11,6 @@ export interface MetroflowOptions {
   /** What was last given to `host.saveLayout`. */
   savedLayout: SavedLayout | null;
   theme?: Partial<Record<"background" | "text" | "fontFamily", string>>;
-  /** Keep the zoom and pan of the map that this one replaces. */
-  keepView?: boolean;
-  export?: { pngScales?: number[]; copy?: boolean };
   host: {
     saveFile(filename: string, blob: Blob): void;
     saveLayout(layout: SavedLayout | null): void;

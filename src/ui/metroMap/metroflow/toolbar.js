@@ -1,10 +1,10 @@
 // Controls of the metro map (export, collapse...), built by
 // metroflow itself so that the map works the same wherever it is embedded.
 
-import { copyPNG, downloadPNG, downloadSVG } from './actions.js';
+import { downloadPNG, downloadSVG } from './actions.js';
 
 // Every control, in display order. Groups are separated by a gap.
-export const CONTROLS = [
+const CONTROLS = [
     { name: "export", label: "Export Map", group: 0 },
     { name: "expand", label: "Expand Subworkflows", group: 1 },
     { name: "collapse", label: "Collapse Subworkflows", group: 1 },
@@ -76,8 +76,7 @@ function isolate(element) {
 
 // Creates the toolbar in root.
 //   actions: { name: function } for each control
-//   names: the controls to show (default: all of them)
-export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) {
+export function createToolbar(root, actions) {
     injectStyle();
 
     const toolbar = document.createElement("div");
@@ -85,7 +84,7 @@ export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) 
     isolate(toolbar);
 
     let previousGroup = null;
-    CONTROLS.filter(c => names.includes(c.name) && actions[c.name]).forEach(control => {
+    CONTROLS.forEach(control => {
         if (previousGroup !== null && control.group !== previousGroup) {
             const gap = document.createElement("div");
             gap.className = "metroflow-gap";
@@ -106,11 +105,11 @@ export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) 
     root.appendChild(toolbar);
 }
 
-// Panel to export the map as SVG or PNG (download or copy to the clipboard).
-//   pngScales: the PNG resolutions offered, among 1, 2 and 3 (default: all)
-//   copy: whether PNGs can also be copied to the clipboard (default: true)
-// Returns { toggle, hide }.
-export function createExportPanel(root, svgEl, { pngScales = [1, 2, 3], copy = true } = {}) {
+// Resolution of the PNG export
+const PNG_SCALE = 3;
+
+// Panel to export the map as SVG or PNG. Returns { toggle }.
+export function createExportPanel(root, svgEl) {
     injectStyle();
 
     const panel = document.createElement("div");
@@ -118,11 +117,6 @@ export function createExportPanel(root, svgEl, { pngScales = [1, 2, 3], copy = t
     panel.hidden = true;
     isolate(panel);
 
-    const pngFormats = [
-        { scale: 1, label: "Standard", hint: "Good for web & email" },
-        { scale: 2, label: "High quality (2x)", hint: "Presentations & HD screens" },
-        { scale: 3, label: "Ultra quality (3x)", hint: "Best for printing" },
-    ].filter(f => pngScales.includes(f.scale));
     panel.innerHTML = `
         <div class="mf-header">
             <h6>Export the map</h6>
@@ -132,14 +126,10 @@ export function createExportPanel(root, svgEl, { pngScales = [1, 2, 3], copy = t
             <div>Vector (SVG)<small>Highest quality, scales to any size</small></div>
             <div class="mf-actions"><button type="button" class="mf-action" data-format="svg">Download</button></div>
         </div>
-        ${pngFormats.map(f => `
         <div class="mf-row">
-            <div>PNG – ${f.label}<small>${f.hint}</small></div>
-            <div class="mf-actions">
-                <button type="button" class="mf-action" data-format="png" data-scale="${f.scale}">Download</button>
-                ${copy ? `<button type="button" class="mf-action" data-format="copy" data-scale="${f.scale}">Copy</button>` : ""}
-            </div>
-        </div>`).join("")}
+            <div>PNG<small>Best for slides and printing</small></div>
+            <div class="mf-actions"><button type="button" class="mf-action" data-format="png">Download</button></div>
+        </div>
         <div class="mf-status"></div>
     `;
     root.appendChild(panel);
@@ -153,18 +143,16 @@ export function createExportPanel(root, svgEl, { pngScales = [1, 2, 3], copy = t
     panel.querySelector(".mf-close").addEventListener("click", () => { panel.hidden = true; });
     panel.querySelectorAll(".mf-action").forEach(button =>
         button.addEventListener("click", async () => {
-            const scale = Number(button.dataset.scale || 1);
             try {
                 showStatus("Preparing…");
                 if (button.dataset.format === "svg") {
                     downloadSVG(svgEl);
                     showStatus("✓ SVG downloaded");
                 } else {
-                    const copy = button.dataset.format === "copy";
-                    const used = copy ? await copyPNG(svgEl, scale) : await downloadPNG(svgEl, scale);
+                    const used = await downloadPNG(svgEl, PNG_SCALE);
                     // a map too big for the canvas is exported at a lower resolution
-                    const reduced = used < scale ? ` at ${used.toFixed(1)}x (the largest size the browser can draw)` : "";
-                    showStatus(`✓ PNG (${scale}x) ${copy ? "copied to the clipboard" : "downloaded"}${reduced}`);
+                    const reduced = used < PNG_SCALE ? ` at ${used.toFixed(1)}x (the largest size the browser can draw)` : "";
+                    showStatus(`✓ PNG downloaded${reduced}`);
                 }
             } catch (error) {
                 console.error("Export error:", error);
@@ -177,9 +165,6 @@ export function createExportPanel(root, svgEl, { pngScales = [1, 2, 3], copy = t
         toggle() {
             panel.hidden = !panel.hidden;
             showStatus("");
-        },
-        hide() {
-            panel.hidden = true;
         },
     };
 }

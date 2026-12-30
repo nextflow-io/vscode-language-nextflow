@@ -1,25 +1,11 @@
 // Actions of the metro map controls which do not depend on the map rendering:
 // export as SVG/PNG, and the layout reset. No dependency besides the browser.
 
-// What the map asks of the page it is embedded in. The defaults use the browser; a page
-// where these are not available (e.g. a VS Code webview) replaces them with setHost.
-const browserHost = {
-    saveFile(filename, blob) {
-        const url = URL.createObjectURL(blob);
-        triggerDownload(url, filename);
-        URL.revokeObjectURL(url);
-    },
-    reload() {
-        location.reload();
-    },
-};
+// What the map asks of the page it is embedded in, see renderMetroflow
+let host = null;
 
-let host = browserHost;
-
-// overrides: any of { saveFile(filename, blob), saveLayout(layout), reload(),
-//   openSource(id, { onlyConditions }) }
-export function setHost(overrides = {}) {
-    host = { ...browserHost, ...overrides };
+export function setHost(newHost) {
+    host = newHost;
 }
 
 export function saveLayout(layout) {
@@ -29,15 +15,6 @@ export function saveLayout(layout) {
 // id: the id of a station or the path of a subworkflow
 export function openSource(id, { onlyConditions = false } = {}) {
     host.openSource(id, { onlyConditions });
-}
-
-function triggerDownload(url, filename) {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
 }
 
 function serialize(svgEl) {
@@ -54,12 +31,12 @@ function serialize(svgEl) {
 // Space around the map in the exported images
 const EXPORT_MARGIN = 40;
 
-// Area taken by the map (its stations, lines, labels and subworkflows, not the grid), in the
+// Area taken by the map (its stations, lines, labels and subworkflows), in the
 // coordinates of the map, whatever the zoom and pan of the view
 function mapBounds(group) {
     let bounds = null;
     for (const child of group.children) {
-        if (child.classList.contains("metro-grid") || typeof child.getBBox !== "function") continue;
+        if (typeof child.getBBox !== "function") continue;
         let box;
         try {
             box = child.getBBox();
@@ -115,10 +92,6 @@ function exportSvg(svgEl) {
     // An image has no grips to move subworkflows
     cloneGroup.querySelectorAll(".subworkflow-grip").forEach(grip => grip.remove());
     cloneGroup.querySelectorAll(".subworkflow text").forEach(title => title.removeAttribute("dx"));
-    // The grid is only exported when it is shown
-    const grid = cloneGroup.querySelector(".metro-grid");
-    const gridLine = grid?.querySelector("line");
-    if (grid && (!gridLine || gridLine.getAttribute("stroke") === "transparent")) grid.remove();
 
     const background = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     background.setAttribute("x", x);
@@ -171,19 +144,9 @@ function toPngBlob(canvas) {
 }
 
 // Returns the scale used (lower than the one asked if the map is too big for it)
-export async function downloadPNG(svgEl, scale = 1) {
+export async function downloadPNG(svgEl, scale) {
     const rendered = await renderToCanvas(svgEl, scale);
-    host.saveFile(`metro-map-${scale}x.png`, await toPngBlob(rendered.canvas));
-    return rendered.scale;
-}
-
-// Returns the scale used (lower than the one asked if the map is too big for it)
-export async function copyPNG(svgEl, scale = 1) {
-    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === "undefined") {
-        throw new Error("Clipboard API not available on this browser.");
-    }
-    const rendered = await renderToCanvas(svgEl, scale);
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": await toPngBlob(rendered.canvas) })]);
+    host.saveFile("metro-map.png", await toPngBlob(rendered.canvas));
     return rendered.scale;
 }
 
