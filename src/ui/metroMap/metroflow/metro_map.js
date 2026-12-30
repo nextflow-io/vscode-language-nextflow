@@ -1,7 +1,6 @@
 import * as d3 from 'd3';
 
 import { applyColors, isDark } from './color_utils.js';
-import { resolveOverlaps, nearestFreeMove } from './collision.js';
 
 import { toggleFullscreen, resetLayout, setHost, openSource } from './actions.js';
 import { storage, setStorage, getLayoutKey } from './storage.js';
@@ -169,13 +168,11 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             .sort((a, b) => d3.ascending(getDepth(a.id), getDepth(b.id)));
     }
 
-    // Moves a displayed node. Moves made by the user are saved.
-    function moveNodeBy(node, dx, dy, { save = true } = {}) {
+    // Moves a displayed node
+    function moveNodeBy(node, dx, dy) {
         node.x += dx;
         node.y += dy;
-        const positions = save ? layoutState.positions : layout.positions;
-        if (save) positions[node.id] = { x: node.x, y: node.y };
-        else positions.set(node.id, { x: node.x, y: node.y });
+        layoutState.positions[node.id] = { x: node.x, y: node.y };
     }
 
     const zoomBehavior = d3.zoom()
@@ -427,7 +424,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     d3.drag()
                         .clickDistance(CLICK_DISTANCE)
                         .on("start", function (event) {
-                            finishSettling();
                             const dragNodes = nodes.filter(n => n.groups.includes(d.id));
                             dragStartPositions = dragNodes.map(n => ({ id: n.id, x: n.x, y: n.y }));
                             dragStart = { x: event.x, y: event.y };
@@ -456,11 +452,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                             flushDrag();
                             svg.classed("dragging", false);
                             group.select("rect").attr("stroke-width", 4);
-                            if (Array.isArray(dragStartPositions)) {
-                                const dropped = dragStartPositions.map(startPos => nodeMap.get(startPos.id)).filter(Boolean);
-                                // dropped onto other nodes, it glides to the closest free spot
-                                settleDroppedNodes(dropped, () => saveLayoutState(layoutState));
-                            }
+                            saveLayoutState(layoutState);
                             dragStartPositions = null;
                         })
                 );
@@ -642,9 +634,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             }
         }
 
-        // --- NO OVERLAP ("force field" around nodes and their labels) ---
-        const NODE_SPACING = 6;  // minimal gap between two nodes (including their labels)
-
         stationElements.each(function (node) {
             const station = this.getBBox();  // local coordinates, without the stroke
             const stroke = 2;
@@ -667,31 +656,14 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             box.bottom = Math.max(box.bottom, text.y + text.height + halo - label.anchor.y);
         });
 
-        // Pushes apart overlapping nodes once the map is drawn (initial layout, uncollapsed
-        // subworkflows, bigger text...). Pinned nodes do not move. Returns true if nodes were moved.
-        function separateNodes(pinnedIds = new Set(), maxIterations = 30) {
-            const items = nodes
-                .filter(n => nodeBoxes.has(n.id))
-                .map(n => ({ id: n.id, x: n.x, y: n.y, box: nodeBoxes.get(n.id) }));
-            const displacements = resolveOverlaps(items, { pinned: pinnedIds, padding: NODE_SPACING, maxIterations });
-            displacements.forEach(({ dx, dy }, id) => {
-                const node = nodeMap.get(id);
-                moveNodeBy(node, dx, dy, { save: false });
-                updateNodeGraphics(node);
-            });
-            return displacements.size > 0;
-        }
-
         // --- DRAGGING ---
-        // The dragged nodes follow the mouse, their moves being applied once per frame. Dropped
-        // onto other nodes, they glide to the closest free spot (as a block when several nodes
-        // are dragged). While dragging, only the lines of the moved nodes are redrawn, and the
-        // layout is saved once they are dropped.
+        // The dragged nodes follow the mouse, their moves being applied once per frame.
+        // While dragging, only the lines of the moved nodes are redrawn, and the layout is saved
+        // once they are dropped.
 
         // Distance (in screen pixels) within which a dragged station aligns with a station it is
         // connected to, so that the line between them is straight
         const SNAP_DISTANCE = 8;
-        const SETTLE_DURATION = 180;
 
         const neighbours = new Map();
         mappedEdges.forEach(edge => {
@@ -769,56 +741,10 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             updateAllSubworkflowAreas();
         }
 
-        let settling = null;
-
-        // Dropped nodes overlapping others glide to the closest free spot, then onSettled is called
-        function settleDroppedNodes(droppedNodes, onSettled) {
-            finishSettling();
-            const ids = new Set(droppedNodes.map(n => n.id));
-            const toItem = n => ({ id: n.id, x: n.x, y: n.y, box: nodeBoxes.get(n.id) });
-            const moving = droppedNodes.filter(n => nodeBoxes.has(n.id)).map(toItem);
-            const obstacles = nodes.filter(n => !ids.has(n.id) && nodeBoxes.has(n.id)).map(toItem);
-            const move = nearestFreeMove(moving, obstacles, { padding: NODE_SPACING });
-            if (!move || (move.dx === 0 && move.dy === 0)) {
-                onSettled();
-                return;
-            }
-
-            let done = 0;  // part of the move already made
-            const advance = progress => {
-                const step = progress - done;
-                done = progress;
-                droppedNodes.forEach(node => {
-                    moveNodeBy(node, move.dx * step, move.dy * step);
-                    updateNodeGraphics(node);
-                });
-                refreshAround(droppedNodes);
-            };
-            const finish = () => {
-                timer.stop();
-                advance(1);
-                settling = null;
-                onSettled();
-            };
-            const timer = d3.timer(elapsed => {
-                if (elapsed >= SETTLE_DURATION) finish();
-                else advance(d3.easeCubicOut(elapsed / SETTLE_DURATION));
-            });
-            settling = { finish };
-        }
-
-        // Ends the current settling animation at once (e.g. when another drag starts)
-        function finishSettling() {
-            if (settling) settling.finish();
-        }
-
         let dragTargets = null;
-        let draggedStations = null;
         let draggedElement = null;
 
         function dragstarted(event, d) {
-            finishSettling();
-            draggedStations = [d];
             dragTargets = new Map([[d.id, { x: d.x, y: d.y }]]);
             draggedElement = this;
 
@@ -848,9 +774,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             draggedElement = null;
             d3.select(this).select("circle").attr("stroke-width", 4);
             svg.classed("dragging", false);
-            const dropped = draggedStations || [];
-            draggedStations = null;
-            settleDroppedNodes(dropped, () => saveLayoutState(layoutState));
+            saveLayoutState(layoutState);
         }
 
 
@@ -898,7 +822,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         }
 
         subworkflowsGroup.selectAll("text").each(function (d) { titleWidths.set(d.id, this.getBBox().width); });
-        separateNodes(new Set(), 200);
         updateAllSubworkflowAreas();
         updateLines();
 
