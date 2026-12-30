@@ -1,5 +1,5 @@
 // Actions of the metro map controls which do not depend on the map rendering: fullscreen,
-// export as SVG/PNG, and the layout file (download / reset). No dependency besides the browser.
+// export as SVG/PNG, and the layout reset. No dependency besides the browser.
 
 import { storage, getLayoutKey, AESTHETICS_KEY } from './storage.js';
 
@@ -42,10 +42,6 @@ export function toggleFullscreen(element) {
 
 export function notify(message) {
     host.notify(message);
-}
-
-export function reload() {
-    host.reload();
 }
 
 // id: the id of a station or the path of a subworkflow
@@ -207,20 +203,6 @@ export async function copyPNG(svgEl, scale = 1) {
     const rendered = await renderToCanvas(svgEl, scale);
     await navigator.clipboard.write([new ClipboardItem({ "image/png": await toPngBlob(rendered.canvas) })]);
     return rendered.scale;
-}
-
-// Saves the layout (positions, collapsed subworkflows...) and the appearance in a JSON file
-export function downloadLayout(aesthetics) {
-    const layout = JSON.parse(storage.getItem(getLayoutKey()) || "null");
-    aesthetics = aesthetics || JSON.parse(storage.getItem(AESTHETICS_KEY) || "null");
-
-    if (!layout && !aesthetics) {
-        host.notify("No saved layout found.");
-        return;
-    }
-
-    const data = JSON.stringify({ ...(layout || {}), ...(aesthetics ? { aesthetics } : {}) }, null, 2);
-    host.saveFile("metro-layout-state.json", new Blob([data], { type: "application/json" }));
 }
 
 // Forgets the layout and the appearance, and reloads to start from the original map

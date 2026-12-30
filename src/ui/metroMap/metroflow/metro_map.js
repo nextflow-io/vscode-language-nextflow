@@ -4,7 +4,7 @@ import { applyColors, isDark } from './color_utils.js';
 import { resolveOverlaps, nearestFreeMove } from './collision.js';
 import { createAestheticsPanel, loadAesthetics, saveAesthetics, clearAesthetics, getPaletteVariant } from './aesthetics.js';
 
-import { toggleFullscreen, downloadLayout, resetLayout, setHost, notify, reload, openSource } from './actions.js';
+import { toggleFullscreen, resetLayout, setHost, openSource } from './actions.js';
 import { storage, setStorage, getLayoutKey } from './storage.js';
 import { createToolbar, createExportPanel, CONTROLS } from './toolbar.js';
 
@@ -70,7 +70,7 @@ function setupContainer(containerOption, background) {
 // options.groupMargin: space between a subworkflow box and what it contains.
 // options.controls: true (all controls, default), false (none), or the list
 //   of the controls to show, among "fullscreen", "export", "collapse",
-//   "appearance", "downloadLayout", "uploadLayout", "resetLayout".
+//   "appearance", "resetLayout".
 // options.aesthetics: default aesthetics chosen by the developer, e.g.
 //   { fontFamily: "Georgia, serif", fontSize: 14, palette: "custom", customColors: ["#ff0000", "#00ff00"],
 //     subworkflowColors: "grey", avoidOverlap: true }
@@ -81,7 +81,7 @@ function setupContainer(containerOption, background) {
 //   Subworkflow backgrounds follow: on a dark background they are dark shades.
 // options.host: replaces what the map does with the browser, for pages where it is not
 //   available (e.g. a VS Code webview). Any of:
-//   saveFile(filename, blob): save an export or the layout file (default: download it)
+//   saveFile(filename, blob): save an export (default: download it)
 //   toggleFullscreen(element): enter / exit fullscreen (default: Fullscreen API)
 //   notify(message): show a message to the user (default: alert)
 //   reload(): show the map again after the layout changed (default: reload the page)
@@ -996,36 +996,9 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             collapse: collapseDeepest,
             expand: expandOutermost,
             appearance: toggleAestheticsPanel,
-            downloadLayout: () => downloadLayout(aesthetics),
-            uploadLayout: uploadLayoutFile,
             resetLayout: resetLayout
         }, names);
     }
 
     renderGraph();
-
-    // Loads a layout file (see downloadLayout): positions, collapsed subworkflows, appearance...
-    function uploadLayoutFile(file) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            try {
-                const json = JSON.parse(e.target.result);
-
-                // The appearance is stored separately from the layout. Files without one
-                // (older layout files) keep the current appearance.
-                const { aesthetics: uploadedAesthetics, ...layout } = json;
-                if (uploadedAesthetics) {
-                    saveAesthetics(uploadedAesthetics);
-                }
-
-                const emptyLayout = { positions: {}, collapsedSubworkflows: [] };
-                storage.setItem(getLayoutKey(), JSON.stringify({ ...emptyLayout, ...layout }));
-                reload();
-            } catch (err) {
-                notify("Invalid JSON file.");
-            }
-        };
-        reader.readAsText(file);
-    }
-
 }

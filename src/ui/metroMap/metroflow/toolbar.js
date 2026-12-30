@@ -1,4 +1,4 @@
-// Controls of the metro map (fullscreen, export, collapse, appearance, layout file...), built by
+// Controls of the metro map (fullscreen, export, collapse, appearance...), built by
 // metroflow itself so that the map works the same wherever it is embedded.
 
 import { copyPNG, downloadPNG, downloadSVG } from './actions.js';
@@ -10,8 +10,6 @@ export const CONTROLS = [
     { name: "expand", label: "Expand Subworkflows", group: 1 },
     { name: "collapse", label: "Collapse Subworkflows", group: 1 },
     { name: "appearance", label: "Appearance", group: 2 },
-    { name: "downloadLayout", label: "Download Layout", group: 3 },
-    { name: "uploadLayout", label: "Upload Layout", group: 3 },
     { name: "resetLayout", label: "Reset Layout", group: 3 },
 ];
 
@@ -22,8 +20,6 @@ const ICONS = {
     expand: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
     collapse: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
     appearance: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/>',
-    downloadLayout: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
-    uploadLayout: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
     resetLayout: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
 };
 
@@ -83,7 +79,7 @@ function isolate(element) {
 }
 
 // Creates the toolbar in root.
-//   actions: { name: function } for each control (uploadLayout receives the chosen File)
+//   actions: { name: function } for each control
 //   names: the controls to show (default: all of them)
 export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) {
     injectStyle();
@@ -91,16 +87,6 @@ export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) 
     const toolbar = document.createElement("div");
     toolbar.className = "metroflow-toolbar";
     isolate(toolbar);
-
-    const fileInput = document.createElement("input");
-    fileInput.type = "file";
-    fileInput.accept = "application/json";
-    fileInput.hidden = true;
-    fileInput.addEventListener("change", () => {
-        if (fileInput.files[0]) actions.uploadLayout(fileInput.files[0]);
-        fileInput.value = "";
-    });
-    toolbar.appendChild(fileInput);
 
     let previousGroup = null;
     CONTROLS.filter(c => names.includes(c.name) && actions[c.name]).forEach(control => {
@@ -117,10 +103,7 @@ export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) 
         button.dataset.tooltip = control.label;
         button.setAttribute("aria-label", control.label);
         button.innerHTML = `<svg class="metroflow-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[control.name]}</svg>`;
-        button.addEventListener("click", () => {
-            if (control.name === "uploadLayout") fileInput.click();
-            else actions[control.name](button);
-        });
+        button.addEventListener("click", () => actions[control.name]());
         toolbar.appendChild(button);
     });
 
