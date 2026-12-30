@@ -13,8 +13,12 @@ export interface MetroflowOptions {
     saveFile(filename: string, blob: Blob): void;
     saveLayout(layout: SavedLayout | null): void;
     reload(): void;
-    /** Open the code or a condition of a station or subworkflow. */
-    openSource(id: string, options: { onlyConditions: boolean }): void;
+    /** Show the menu to open the code or a condition of an item. */
+    openMenu(
+      event: MouseEvent,
+      id: string,
+      options: { onlyConditions: boolean }
+    ): void;
   };
 }
 

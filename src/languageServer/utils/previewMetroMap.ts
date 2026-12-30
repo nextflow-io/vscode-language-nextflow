@@ -5,7 +5,6 @@ import type {
   Location,
   MetroMapEvent,
   MetroMapRequest,
-  OpenTarget,
   PipelineGraph,
   SavedLayout
 } from "../../shared/pipelineGraph";
@@ -96,7 +95,7 @@ export async function previewMetroMap(
   panel.webview.onDidReceiveMessage(async (message: MetroMapRequest) => {
     switch (message.type) {
       case "open":
-        await openTarget(message.targets);
+        await openLocation(message.location);
         return;
       case "saveLayout":
         await context.workspaceState.update(
@@ -150,19 +149,6 @@ function warnAboutErrors(graph: PipelineGraph) {
 
 const toRange = ({ range: { start, end } }: Location) =>
   new vscode.Range(start.line, start.character, end.line, end.character);
-
-/** Open a target, which the user chooses if there are several. */
-async function openTarget(targets: OpenTarget[]) {
-  const target =
-    targets.length > 1
-      ? await vscode.window.showQuickPick(targets, {
-          placeHolder: "Open the code or a condition"
-        })
-      : targets[0];
-  if (target) {
-    await openLocation(target.location);
-  }
-}
 
 /** Open a location, in the editor group where the file is already shown. */
 async function openLocation(location: Location) {

@@ -13,8 +13,8 @@ export function saveLayout(layout) {
 }
 
 // id: the id of a station or the path of a subworkflow
-export function openSource(id, { onlyConditions = false } = {}) {
-    host.openSource(id, { onlyConditions });
+export function openMenu(event, id, { onlyConditions = false } = {}) {
+    host.openMenu(event, id, { onlyConditions });
 }
 
 function serialize(svgEl) {

@@ -1,12 +1,13 @@
 import "./styles.css";
 
 import type {
+  Location,
   MetroMapEvent,
   MetroMapRequest,
-  OpenTarget,
   PipelineGraph,
   SavedLayout
 } from "@shared/pipelineGraph";
+import { showContextMenu, type MenuItem } from "./contextMenu";
 import { createLayout, GROUP_MARGIN } from "./layout";
 import { buildMetroMap, conditionText, type Source } from "./metroMap";
 import { renderMetroflow } from "./metroflow/metro_map.js";
@@ -33,19 +34,18 @@ function editorTheme() {
 }
 
 /** What can be opened from a station, subworkflow or line. */
-function openTargets(
+function menuItems(
   { definition, conditions }: Source,
   onlyConditions: boolean
-): OpenTarget[] {
-  const targets: OpenTarget[] = conditions.flatMap((condition) =>
-    condition.location
-      ? { label: conditionText(condition), location: condition.location }
-      : []
-  );
-  if (definition && !onlyConditions) {
-    targets.unshift({ label: "Code", location: definition });
-  }
-  return targets;
+): MenuItem[] {
+  const item = (label: string, location?: Location): MenuItem[] =>
+    location ? [{ label, action: () => post({ type: "open", location }) }] : [];
+  return [
+    ...(onlyConditions ? [] : item("Open code", definition)),
+    ...conditions.flatMap((c) =>
+      item(`Open condition: ${conditionText(c)}`, c.location)
+    )
+  ];
 }
 
 async function main() {
@@ -77,11 +77,8 @@ async function main() {
           post({ type: "saveLayout", layout });
         },
         reload: render,
-        openSource(id, { onlyConditions }) {
-          const targets = openTargets(sources.get(id)!, onlyConditions);
-          if (targets.length > 0) {
-            post({ type: "open", targets });
-          }
+        openMenu(event, id, { onlyConditions }) {
+          showContextMenu(event, menuItems(sources.get(id)!, onlyConditions));
         }
       }
     });

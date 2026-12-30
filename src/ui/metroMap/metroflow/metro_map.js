@@ -1,7 +1,7 @@
 import * as d3 from 'd3';
 
 import { applyColors, isDark } from './color_utils.js';
-import { resetLayout, setHost, saveLayout, openSource } from './actions.js';
+import { resetLayout, setHost, saveLayout, openMenu } from './actions.js';
 import { createToolbar, createExportPanel } from './toolbar.js';
 
 // Colors and font of the map, which a page can change to match its own (options.theme)
@@ -71,8 +71,8 @@ function setupContainer(containerOption, background) {
 //   saveFile(filename, blob): save an export
 //   saveLayout(layout): keep the layout for the next time, or forget it if it is null
 //   reload(): show the map again after the layout changed
-//   openSource(id, { onlyConditions }): open the code or a condition of a station (by id) or a
-//     subworkflow (by path) in an editor
+//   openMenu(event, id, { onlyConditions }): show the menu to open the code or a condition of a
+//     station (by id) or a subworkflow (by path)
 // options.savedLayout: what was last given to host.saveLayout for this map, if any.
 export function renderMetroflow(metroflowJSONData, options) {
 
@@ -449,7 +449,7 @@ export function renderMetroflow(metroflowJSONData, options) {
                 event.preventDefault();
                 // The condition of a line is the one of the station it starts from
                 const from = nodeMap.get(d.A);
-                openSource(from.cluster ?? from.id, { onlyConditions: true });
+                openMenu(event, from.cluster ?? from.id, { onlyConditions: true });
             });
 
         const arrowGroup = zoomGroup.append("g").attr("class", "edge-arrows");
@@ -523,7 +523,7 @@ export function renderMetroflow(metroflowJSONData, options) {
                     .attr("stroke-width", 4)
                     .on("contextmenu", function (event, d) {
                         event.preventDefault();
-                        openSource(d.cluster);
+                        openMenu(event, d.cluster);
                     })
                     .on("dblclick", function (event) {
                         setCollapsed([d.cluster], false);
@@ -539,7 +539,7 @@ export function renderMetroflow(metroflowJSONData, options) {
                     .attr("stroke-width", 4)
                     .on("contextmenu", function (event, d) {
                         event.preventDefault();
-                        openSource(d.id);
+                        openMenu(event, d.id);
                     });
             }
         });

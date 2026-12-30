@@ -30,6 +30,40 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
   display: block;
 }
 
+.context-menu {
+  position: fixed;
+  z-index: 10001;
+  box-sizing: border-box;
+  max-width: min(420px, 100%);
+  padding: 4px;
+  border: 1px solid var(--vscode-menu-border, transparent);
+  border-radius: 5px;
+  background: var(--vscode-menu-background);
+  color: var(--vscode-menu-foreground);
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow);
+}
+.context-menu button {
+  display: block;
+  width: 100%;
+  padding: 4px 12px;
+  overflow: hidden;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: 13px var(--vscode-font-family);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.context-menu button:hover,
+.context-menu button:focus-visible {
+  outline: none;
+  background: var(--vscode-menu-selectionBackground);
+  color: var(--vscode-menu-selectionForeground);
+}
+
 /* The controls of MetroFlow, in the colors of the editor. Its own
    styles are added after these, hence the more specific selectors. */
 #metroflow-container .metroflow-toolbar .metroflow-btn {
