@@ -9,26 +9,6 @@ body {
   position: fixed;
   inset: 0;
 }
-/* The MetroFlow logo, with dark text on light themes and white text
-   on dark ones. It lets the clicks through to the map. */
-.metroflow-logo {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  height: 40px;
-  z-index: 9998;
-  pointer-events: none;
-  user-select: none;
-}
-.metroflow-logo.on-dark,
-body[data-vscode-theme-kind="vscode-dark"] .metroflow-logo.on-light,
-body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-light {
-  display: none;
-}
-body[data-vscode-theme-kind="vscode-dark"] .metroflow-logo.on-dark,
-body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
-  display: block;
-}
 
 .context-menu {
   position: fixed;

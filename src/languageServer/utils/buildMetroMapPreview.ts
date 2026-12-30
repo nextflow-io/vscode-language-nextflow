@@ -24,7 +24,7 @@ export function buildMetroMapPreview(
     "default-src 'none'",
     `script-src 'nonce-${nonce}' 'wasm-unsafe-eval'`,
     `style-src ${webview.cspSource} 'unsafe-inline'`,
-    `img-src ${webview.cspSource} data: blob:`,
+    "img-src data: blob:",
     `font-src ${webview.cspSource}`
   ].join("; ");
 
@@ -42,8 +42,6 @@ export function buildMetroMapPreview(
   </head>
   <body>
     <div id="metroflow-container"></div>
-    <img class="metroflow-logo on-light" src="${uri("images", "metroflow_logo.png")}" alt="MetroFlow">
-    <img class="metroflow-logo on-dark" src="${uri("images", "metroflow_logo_white_text.png")}" alt="MetroFlow">
     <script type="application/json" id="metro-map-data">${json(graph)}</script>
     <script type="application/json" id="metro-map-layout">${json(savedLayout ?? null)}</script>
     <script nonce="${nonce}" src="${uri("media", "metroMap.js")}"></script>
