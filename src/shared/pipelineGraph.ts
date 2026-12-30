@@ -29,6 +29,7 @@ export interface PipelineNode {
   /** The id of the subworkflow that contains the node. */
   parent?: string;
   definition?: Location;
+  call?: Location;
   /** The conditions in the workflow that calls it, outermost first. */
   conditions?: Condition[];
 }
@@ -38,6 +39,7 @@ export interface PipelineSubworkflow {
   name: string;
   parent?: string;
   definition?: Location;
+  call?: Location;
   conditions: Condition[];
 }
 

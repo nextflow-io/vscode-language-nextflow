@@ -35,13 +35,15 @@ function editorTheme() {
 
 /** What can be opened from a station, subworkflow or line. */
 function menuItems(
-  { definition, conditions }: Source,
+  { definition, call, conditions }: Source,
   onlyConditions: boolean
 ): MenuItem[] {
   const item = (label: string, location?: Location): MenuItem[] =>
     location ? [{ label, action: () => post({ type: "open", location }) }] : [];
   return [
-    ...(onlyConditions ? [] : item("Open code", definition)),
+    ...(onlyConditions
+      ? []
+      : [...item("Open definition", definition), ...item("Open call", call)]),
     ...conditions.flatMap((c) =>
       item(`Open condition: ${conditionText(c)}`, c.location)
     )

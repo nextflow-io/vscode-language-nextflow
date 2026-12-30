@@ -32,9 +32,10 @@ export interface MetroMap {
   conditions: string[];
 }
 
-/** Where the code and the conditions of a station or subworkflow are. */
+/** Where a station or subworkflow is in the code. */
 export interface Source {
   definition?: Location;
+  call?: Location;
   /** Including the conditions of the subworkflows that contain it. */
   conditions: Condition[];
 }
@@ -67,7 +68,11 @@ export function buildMetroMap(graph: PipelineGraph): MetroMapModel {
     chain: PipelineSubworkflow[]
   ) => {
     const conditions = [...chain, item].flatMap((s) => s.conditions ?? []);
-    sources.set(key, { definition: item.definition, conditions });
+    sources.set(key, {
+      definition: item.definition,
+      call: item.call,
+      conditions
+    });
     return { condition: combineConditions(conditions) };
   };
 

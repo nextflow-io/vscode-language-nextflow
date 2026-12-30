@@ -71,7 +71,7 @@ function setupContainer(containerOption, background) {
 //   saveFile(filename, blob): save an export
 //   saveLayout(layout): keep the layout for the next time, or forget it if it is null
 //   reload(): show the map again after the layout changed
-//   openMenu(event, id, { onlyConditions }): show the menu to open the code or a condition of a
+//   openMenu(event, id, { onlyConditions }): show the menu to open the definition, call or conditions of a
 //     station (by id) or a subworkflow (by path)
 // options.savedLayout: what was last given to host.saveLayout for this map, if any.
 export function renderMetroflow(metroflowJSONData, options) {

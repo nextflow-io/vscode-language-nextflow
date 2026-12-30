@@ -13,7 +13,7 @@ export interface MetroflowOptions {
     saveFile(filename: string, blob: Blob): void;
     saveLayout(layout: SavedLayout | null): void;
     reload(): void;
-    /** Show the menu to open the code or a condition of an item. */
+    /** Show the menu to open the definition, call or conditions of an item. */
     openMenu(
       event: MouseEvent,
       id: string,

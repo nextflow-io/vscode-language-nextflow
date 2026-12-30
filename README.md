@@ -33,7 +33,7 @@ Related blog posts:
 Select **Preview metro map** above a workflow to see it as an interactive metro map, with every subworkflow that it calls. Each process is a station, and lines show how data flows between them. Lines that share a condition have the same color, from the palette of nf-core metro maps, and thin lines are shortcuts, i.e. there is also a longer route between the same stations.
 
 - Double-click a subworkflow to collapse or expand it. They are all collapsed initially. Use the buttons to expand or collapse one level at a time.
-- Right-click a station, collapsed subworkflow, or line to open its code or condition.
+- Right-click a station, collapsed subworkflow, or line to open its definition, call, or conditions. A line has the conditions of the station that it leaves.
 - Drag the map to pan, and scroll to zoom.
 - Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
 - Use the buttons to reset the layout, or export the map as SVG or PNG.
