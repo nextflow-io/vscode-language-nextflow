@@ -9,7 +9,6 @@ export const CONTROLS = [
     { name: "export", label: "Export Map", group: 0 },
     { name: "expand", label: "Expand Subworkflows", group: 1 },
     { name: "collapse", label: "Collapse Subworkflows", group: 1 },
-    { name: "highlight", label: "Highlight Paths", group: 1 },
     { name: "appearance", label: "Appearance", group: 2 },
     { name: "downloadLayout", label: "Download Layout", group: 3 },
     { name: "uploadLayout", label: "Upload Layout", group: 3 },
@@ -22,7 +21,6 @@ const ICONS = {
     export: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
     expand: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
     collapse: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
-    highlight: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
     appearance: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r="1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1" fill="currentColor"/>',
     downloadLayout: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
     uploadLayout: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
@@ -41,7 +39,6 @@ const STYLE = `
     display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.2s;
 }
 .metroflow-toolbar .metroflow-btn:hover { background: #fff; transform: scale(1.07); }
-.metroflow-toolbar .metroflow-btn.active { background: #2BA461; color: #fff; box-shadow: 0 0 0 2px rgba(43, 164, 97, 0.4); }
 .metroflow-toolbar .metroflow-icon {
     position: static; width: 18px; height: 18px; fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; background: none;
@@ -88,7 +85,6 @@ function isolate(element) {
 // Creates the toolbar in root.
 //   actions: { name: function } for each control (uploadLayout receives the chosen File)
 //   names: the controls to show (default: all of them)
-// Returns { setActive(name, active) }.
 export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) {
     injectStyle();
 
@@ -106,7 +102,6 @@ export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) 
     });
     toolbar.appendChild(fileInput);
 
-    const buttons = {};
     let previousGroup = null;
     CONTROLS.filter(c => names.includes(c.name) && actions[c.name]).forEach(control => {
         if (previousGroup !== null && control.group !== previousGroup) {
@@ -126,17 +121,10 @@ export function createToolbar(root, actions, names = CONTROLS.map(c => c.name)) 
             if (control.name === "uploadLayout") fileInput.click();
             else actions[control.name](button);
         });
-        buttons[control.name] = button;
         toolbar.appendChild(button);
     });
 
     root.appendChild(toolbar);
-
-    return {
-        setActive(name, active) {
-            buttons[name]?.classList.toggle("active", active);
-        },
-    };
 }
 
 // Panel to export the map as SVG or PNG (download or copy to the clipboard).

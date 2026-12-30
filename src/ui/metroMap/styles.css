@@ -39,10 +39,6 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
 #metroflow-container .metroflow-toolbar .metroflow-btn:hover {
   background: var(--vscode-button-secondaryHoverBackground);
 }
-#metroflow-container .metroflow-toolbar .metroflow-btn.active {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
-}
 #metroflow-container .metroflow-toolbar .metroflow-btn::after {
   background: var(--vscode-editorHoverWidget-background);
   color: var(--vscode-editorHoverWidget-foreground);

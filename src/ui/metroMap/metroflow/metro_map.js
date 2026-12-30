@@ -18,12 +18,11 @@ const DEFAULT_THEME = {
     terminusFill: "#7B7B7B",         // inputs and outputs of the workflow
 };
 
-// Cursors tell what the mouse does: pan the map, move an item, or select a line. Texts and arrows let the mouse through to what they are drawn on.
+// Cursors tell what the mouse does: pan the map, or move an item. Texts and arrows let the mouse through to what they are drawn on.
 const STYLE = `
 #MetroMapSvg { cursor: grab; }
 #MetroMapSvg text, #MetroMapSvg .edge-arrows { pointer-events: none; }
 #MetroMapSvg .station, #MetroMapSvg .subworkflow-grip { cursor: move; }
-#MetroMapSvg.click-edge .edge { cursor: pointer; }
 #MetroMapSvg.panning, #MetroMapSvg.panning *, #MetroMapSvg.dragging, #MetroMapSvg.dragging * { cursor: grabbing !important; }
 .subworkflow-grip { opacity: 0.55; }
 .subworkflow-grip:hover, .dragging .subworkflow-grip { opacity: 1; }
@@ -70,7 +69,7 @@ function setupContainer(containerOption, background) {
 // options.collapsed: paths of the subworkflows that are collapsed when no layout is saved.
 // options.groupMargin: space between a subworkflow box and what it contains.
 // options.controls: true (all controls, default), false (none), or the list
-//   of the controls to show, among "fullscreen", "export", "collapse", "highlight",
+//   of the controls to show, among "fullscreen", "export", "collapse",
 //   "appearance", "downloadLayout", "uploadLayout", "resetLayout".
 // options.aesthetics: default aesthetics chosen by the developer, e.g.
 //   { fontFamily: "Georgia, serif", fontSize: 14, palette: "custom", customColors: ["#ff0000", "#00ff00"],
@@ -107,7 +106,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     const contrasted = (color, k) => isDark(theme.background) ? d3.color(color).brighter(2 * k) : d3.color(color).darker(k);
     const { svg: svgRef, root: rootElement, previousTransform } = setupContainer(options.container, theme.background);
 
-    let toolbar = null;
     let exportPanel = null;
 
     // Collapses the deepest expanded subworkflows
@@ -134,6 +132,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         // the positions chosen by the user are those of another map
         layoutState.positions = {};
         layout = null;
+        saveLayoutState(layoutState);
         renderGraph({ anchor: before ? { id: anchor, ...before } : null, recenter: !before });
     }
 
@@ -143,16 +142,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         if (box) return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
         const node = currentNodes.find(n => n.cluster === id && n.collapsed);
         return node ? { x: node.x, y: node.y } : null;
-    }
-
-    function toggleEdgeSelectionMode() {
-        edgeSelectionMode = !edgeSelectionMode;
-
-        toolbar?.setActive("highlight", edgeSelectionMode);
-        if (!edgeSelectionMode) {
-            updateEdgeStyles();
-        }
-        d3.select(svgRef).classed("click-edge", edgeSelectionMode);
     }
 
     // Redraws the map with new aesthetics, keeping the current zoom
@@ -192,8 +181,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     // Distance (in screen pixels) under which a press is a click rather than a drag
     const CLICK_DISTANCE = 4;
 
-    let selectedEdgeIds = new Set();
-    let edgeSelectionMode = false;
 
     function getDepth(swId) {
         return swId.split(".").length;
@@ -230,28 +217,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         });
 
 
-    function updateEdgeStyles() {
-        const hasSelection = selectedEdgeIds.size > 0;
-
-        const edges = d3.selectAll("path.edge");
-
-        edges
-            .attr("stroke-width", d => {
-                if (selectedEdgeIds.has(d.uid)) return 9;
-                return d.shortcut ? 1.5 : 6;
-            })
-            .attr("stroke-opacity", d => d.shortcut && !selectedEdgeIds.has(d.uid) ? 0.45 : null)
-            .attr("stroke", d => (edgeSelectionMode || hasSelection) && !selectedEdgeIds.has(d.uid) ? "#dcdcdcff" : d.color);
-
-
-        if (hasSelection) {
-            edges.filter(d => selectedEdgeIds.has(d.uid)).raise();
-            edges.filter(d => !selectedEdgeIds.has(d.uid)).lower();
-        }
-        saveLayoutState(layoutState);
-    }
-
-
     // Distance from the centre of a node to the edge of its shape (with its stroke), in the
     // direction (ux, uy), which is horizontal or vertical: a station is a circle, a collapsed
     // subworkflow a box
@@ -280,7 +245,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
 
 
     function loadSavedLayout() {
-        const initial = { positions: {}, collapsedSubworkflows: options.collapsed, selectedEdgeIds: [] };
+        const initial = { positions: {}, collapsedSubworkflows: options.collapsed };
         try {
             return { ...initial, ...JSON.parse(storage.getItem(getLayoutKey())) };
         } catch {
@@ -290,7 +255,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
 
     function saveLayoutState(state) {
         layoutState.collapsedSubworkflows =  Array.from(collapsedSubworkflows);
-        layoutState.selectedEdgeIds =  Array.from(selectedEdgeIds);
         storage.setItem(getLayoutKey(), JSON.stringify(state));
     }
 
@@ -542,25 +506,14 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             .append("path")
             .attr("class", "edge")
             .attr("fill", "none")
+            .attr("stroke", d => d.color)
+            .attr("stroke-width", d => d.shortcut ? 1.5 : 6)
+            .attr("stroke-opacity", d => d.shortcut ? 0.45 : null)
             .on("contextmenu", function (event, d) {
                 event.preventDefault();
                 // The condition of a line is the one of the station it starts from
                 const from = nodeMap.get(d.A);
                 openSource(from.cluster ?? from.id, { onlyConditions: true });
-            })
-            .on("click", function (event, d) {
-                if (!edgeSelectionMode) return;
-
-                event.stopPropagation();
-                const id = d.uid;
-
-                if (selectedEdgeIds.has(id)) {
-                    selectedEdgeIds.delete(id);
-                } else {
-                    selectedEdgeIds.add(id);
-                }
-
-                updateEdgeStyles();
             });
 
         const arrowGroup = zoomGroup.append("g").attr("class", "edge-arrows");
@@ -979,7 +932,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         separateNodes(new Set(), 200);
         updateAllSubworkflowAreas();
         updateLines();
-        updateEdgeStyles();
 
         function centerGraph() {
             const svgEl = d3.select(svgRef);
@@ -1032,19 +984,17 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     );
     layoutState = loadSavedLayout();
     collapsedSubworkflows = new Set(layoutState.collapsedSubworkflows);
-    selectedEdgeIds = new Set(layoutState.selectedEdgeIds);
 
     // Controls, shown by default when metroflow manages the container
     const showControls = options.controls ?? true;
     if (showControls) {
         const names = Array.isArray(showControls) ? showControls : CONTROLS.map(c => c.name);
         exportPanel = createExportPanel(rootElement, svgRef, options.export);
-        toolbar = createToolbar(rootElement, {
+        createToolbar(rootElement, {
             fullscreen: () => toggleFullscreen(rootElement),
             export: toggleExportPanel,
             collapse: collapseDeepest,
             expand: expandOutermost,
-            highlight: toggleEdgeSelectionMode,
             appearance: toggleAestheticsPanel,
             downloadLayout: () => downloadLayout(aesthetics),
             uploadLayout: uploadLayoutFile,
@@ -1068,7 +1018,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     saveAesthetics(uploadedAesthetics);
                 }
 
-                const emptyLayout = { positions: {}, collapsedSubworkflows: [], selectedEdgeIds: [] };
+                const emptyLayout = { positions: {}, collapsedSubworkflows: [] };
                 storage.setItem(getLayoutKey(), JSON.stringify({ ...emptyLayout, ...layout }));
                 reload();
             } catch (err) {
