@@ -8,9 +8,6 @@ import { toggleFullscreen, downloadLayout, resetLayout, setHost, notify, reload,
 import { storage, setStorage, getLayoutKey } from './storage.js';
 import { createToolbar, createExportPanel, CONTROLS } from './toolbar.js';
 
-// Listeners of the current map on the document, removed when the map is rendered again
-let documentListeners = null;
-
 // Colors of the map, which a page can change to match its own (options.theme)
 const DEFAULT_THEME = {
     background: "#fff",              // behind the map
@@ -18,17 +15,15 @@ const DEFAULT_THEME = {
     grid: "#DEE2E6",
     stationFill: "white",
     stationStroke: "#525252ff",
-    stationStrokeMinimized: "#7B7B7B",
+    terminusFill: "#7B7B7B",         // inputs and outputs of the workflow
 };
 
-// Cursors tell what the mouse does: pan the map, move an item, or act on a click while a key is
-// held. Texts and arrows let the mouse through to what they are drawn on.
+// Cursors tell what the mouse does: pan the map, move an item, or select a line. Texts and arrows let the mouse through to what they are drawn on.
 const STYLE = `
 #MetroMapSvg { cursor: grab; }
 #MetroMapSvg text, #MetroMapSvg .edge-arrows { pointer-events: none; }
 #MetroMapSvg .station, #MetroMapSvg .subworkflow-grip { cursor: move; }
-#MetroMapSvg.click-station .station, #MetroMapSvg.click-node .station:has(circle),
-#MetroMapSvg.click-subworkflow .subworkflow-rect, #MetroMapSvg.click-edge .edge { cursor: pointer; }
+#MetroMapSvg.click-edge .edge { cursor: pointer; }
 #MetroMapSvg.panning, #MetroMapSvg.panning *, #MetroMapSvg.dragging, #MetroMapSvg.dragging * { cursor: grabbing !important; }
 .subworkflow-grip { opacity: 0.55; }
 .subworkflow-grip:hover, .dragging .subworkflow-grip { opacity: 1; }
@@ -112,12 +107,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     const contrasted = (color, k) => isDark(theme.background) ? d3.color(color).brighter(2 * k) : d3.color(color).darker(k);
     const { svg: svgRef, root: rootElement, previousTransform } = setupContainer(options.container, theme.background);
 
-    // Keyboard shortcuts are listened on the document: remove those of a previous render
-    documentListeners?.abort();
-    documentListeners = new AbortController();
-    const listenOnDocument = (type, listener) =>
-        document.addEventListener(type, listener, { signal: documentListeners.signal });
-
     let toolbar = null;
     let exportPanel = null;
 
@@ -163,7 +152,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         if (!edgeSelectionMode) {
             updateEdgeStyles();
         }
-        updateCursors();
+        d3.select(svgRef).classed("click-edge", edgeSelectionMode);
     }
 
     // Redraws the map with new aesthetics, keeping the current zoom
@@ -189,11 +178,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     let aestheticsPanel = null;
     let conditionColor = null;
 
-    let color_stroke_stations = theme.stationStroke;
-    let color_stroke_stations_minized = theme.stationStrokeMinimized;
-    let deletedHistory = [];  // ids of the hidden nodes, most recent last
-
-
     let workflowData = {};
     let layoutState = {};
 
@@ -203,192 +187,13 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     let currentNodes = [];
     let currentBoxes = new Map();
 
-    let hiddenNodes = new Set();
-    let minimizedNodes = new Set();
     let collapsedSubworkflows = new Set();
-    let isHPressed = false;
-
 
     // Distance (in screen pixels) under which a press is a click rather than a drag
     const CLICK_DISTANCE = 4;
 
-    let selectedNodes = new Set();
-    let isShiftPressed = false;
     let selectedEdgeIds = new Set();
     let edgeSelectionMode = false;
-
-    let isFPressed = false;
-    let focusSelectedId = null;
-    let focusIndicator = null;
-
-    function exitFocusMode() {
-        if (!focusSelectedId) return;
-        focusSelectedId = null;
-        renderGraph({ recenter: true });
-    }
-
-    // Banner in the top left corner of the map, shown while in focus mode
-    function updateFocusIndicator() {
-        if (!rootElement) return;
-        if (!focusIndicator) {
-            focusIndicator = document.createElement("div");
-            focusIndicator.className = "metroflow-focus-indicator";
-            focusIndicator.style.cssText = `
-                position:absolute; top:12px; left:12px; z-index:9999;
-                display:none; align-items:center; gap:6px; padding:3px 4px 3px 10px;
-                background:rgba(255,255,255,0.8); color:#6C757D; border:1px solid #DEE2E6;
-                border-radius:999px; font:11px system-ui, sans-serif;`;
-            // Clicks on the banner must not reach the map
-            ["mousedown", "click", "dblclick", "wheel"].forEach(type =>
-                focusIndicator.addEventListener(type, event => event.stopPropagation())
-            );
-            rootElement.appendChild(focusIndicator);
-        }
-
-        if (!focusSelectedId) {
-            focusIndicator.style.display = "none";
-            return;
-        }
-
-        const subworkflow = workflowData.subworkflows[focusSelectedId];
-        const label = subworkflow?.label || focusSelectedId.split(".").pop();
-
-        focusIndicator.innerHTML = `
-            <span>Focus: <b class="mf-focus-label" style="color:#495057; font-weight:600;"></b> · Esc to exit</span>
-            <button type="button" title="Exit focus mode" aria-label="Exit focus mode"
-                style="border:none; background:none; color:#ADB5BD; cursor:pointer; padding:0 4px; font-size:14px; line-height:1;">&times;</button>`;
-        focusIndicator.querySelector(".mf-focus-label").textContent = label;
-        focusIndicator.querySelector("button").addEventListener("click", exitFocusMode);
-        focusIndicator.style.display = "flex";
-    }
-
-    let isMPressed = false;
-
-    listenOnDocument("keydown", (event) => {
-        if (event.key && event.key.toLowerCase() === "m") {
-            isMPressed = true;
-            d3.selectAll(".station circle")
-                .style("fill", "#B7DCFF");
-        }
-    });
-
-    listenOnDocument("keyup", (event) => {
-        if (event.key && event.key.toLowerCase() === "m") {
-            isMPressed = false;
-            d3.selectAll(".station circle")
-                .style("fill", null);
-        }
-    });
-
-
-    // F down = visual hint (and allow click to focus)
-    listenOnDocument("keydown", (event) => {
-        if (event.key === "f") {
-            if (!isFPressed) {
-                isFPressed = true;
-                // if rects exist, highlight them; safe if selection is empty
-                d3.selectAll(".subworkflow-rect")
-                    .attr("stroke-width", 3)
-                    //.attr("stroke", "yellow");
-                    .style("fill", function (d) {
-                        // sometimes d is undefined if element not bound; guard
-                        try { return d3.color(d.color).brighter(0.1); } catch (e) { return "#999"; }
-                    });
-            }
-        }
-
-        // ESC = exit focus mode
-        if (event.key === "Escape") {
-            exitFocusMode();
-        }
-    });
-
-    listenOnDocument("keyup", (event) => {
-        if (event.key === "f") {
-            isFPressed = false;
-            // reset rect style (if present). Use function to access d.color
-            d3.selectAll(".subworkflow-rect")
-                .attr("stroke-width", 4)
-                .attr("stroke", function (d) {
-                    // sometimes d is undefined if element not bound; guard
-                    try { return contrasted(d.color, 0.5); } catch (e) { return "#999"; }
-                })
-                .style("fill", function (d) {
-                    // sometimes d is undefined if element not bound; guard
-                    try { return d3.color(d.color); } catch (e) { return "#999"; }
-                });
-        }
-    });
-
-    listenOnDocument("keydown", (event) => {
-        if (event.key === "h") {
-            isHPressed = true;
-            d3.selectAll(".station circle")
-                .style("fill", "#FF3333");
-        }
-    });
-
-    listenOnDocument("keyup", (event) => {
-        if (event.key === "h") {
-            isHPressed = false;
-            d3.selectAll(".station circle")
-                .style("fill", null); // reset width
-        }
-    });
-
-
-    listenOnDocument("keydown", (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === "z") {
-            if (deletedHistory.length > 0) {
-                // Hidden nodes stay in workflowData (only marked as hidden): they must not be added
-                // again, a duplicated node would be drawn twice and pushed apart from its copy
-                const lastHiddenId = deletedHistory.pop();
-
-                // Remove from hidden set (so it reappears)
-                hiddenNodes.delete(lastHiddenId);
-                saveLayoutState(layoutState);
-
-                // Re-render
-                renderGraph();
-            }
-        }
-    });
-
-    listenOnDocument("keydown", (e) => {
-        if (e.key === "Shift") {
-            isShiftPressed = true;
-        }
-    });
-
-    listenOnDocument("keyup", (e) => {
-        if (e.key === "Shift") {
-            isShiftPressed = false;
-
-            // Reset all grouped nodes back to original fill
-            selectedNodes.forEach(id => {
-                d3.selectAll(".station")
-                    .filter(n => n.id === id)
-                    .select("circle, rect")
-                    .attr("fill", n => n.color || theme.stationFill);  // use stored node color if available
-            });
-
-            // Clear selection
-            selectedNodes.clear();
-        }
-    });
-
-
-    // What a click does depends on the keys that are held, see STYLE
-    function updateCursors() {
-        d3.select(svgRef)
-            .classed("click-station", isHPressed || isShiftPressed)
-            .classed("click-node", isMPressed)
-            .classed("click-subworkflow", isFPressed)
-            .classed("click-edge", edgeSelectionMode);
-    }
-    // after the listeners above, which update the state
-    listenOnDocument("keydown", updateCursors);
-    listenOnDocument("keyup", updateCursors);
 
     function getDepth(swId) {
         return swId.split(".").length;
@@ -455,7 +260,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         if (node.collapsed) {
             return (ux !== 0 ? 30 : 15) + stroke;
         }
-        return (node.minimized ? 5 : 10) + stroke;
+        return 10 + stroke;
     }
 
     // Lengths, along a line, covered by the shapes of its two nodes. A line leaves its first
@@ -475,7 +280,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
 
 
     function loadSavedLayout() {
-        const initial = { positions: {}, hidden: [], minimizedNodes: [], collapsedSubworkflows: options.collapsed, selectedEdgeIds: [] };
+        const initial = { positions: {}, collapsedSubworkflows: options.collapsed, selectedEdgeIds: [] };
         try {
             return { ...initial, ...JSON.parse(storage.getItem(getLayoutKey())) };
         } catch {
@@ -484,14 +289,12 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     }
 
     function saveLayoutState(state) {
-        layoutState.hidden = Array.from(hiddenNodes);
-        layoutState.minimizedNodes = Array.from(minimizedNodes);
         layoutState.collapsedSubworkflows =  Array.from(collapsedSubworkflows);
         layoutState.selectedEdgeIds =  Array.from(selectedEdgeIds);
         storage.setItem(getLayoutKey(), JSON.stringify(state));
     }
 
-    // Redraws the map. The current zoom/pan is kept (no jump when minimizing, hiding, collapsing...),
+    // Redraws the map. The current zoom/pan is kept (no jump when collapsing...),
     // except on the first render and when recenter is true, where the map is fitted to the view.
     // anchor: { id, x, y }, a subworkflow that stays where it is in the view, and its previous centre
     let hasRendered = false;
@@ -538,10 +341,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         const labelFontSize = aesthetics.fontSize;
         const subworkflowFontSize = aesthetics.fontSize + 2;
 
-        // In focus mode, only the focused subworkflow and what it contains are shown
-        const isFocused = path => !focusSelectedId || path === focusSelectedId || path.startsWith(focusSelectedId + ".");
         const subworkflows = Object.entries(workflowData.subworkflows)
-            .filter(([path]) => isFocused(path))
             .map(([path, workflow]) => ({ id: path, label: workflow.label, color: workflow.color, condition: workflow.condition, nodes: workflow.nodes }))
             .sort((a, b) => getDepth(a.id) - getDepth(b.id));
         // the subworkflows that contain each node, outermost first
@@ -553,16 +353,14 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         const shownAs = new Map();
         workflowData.nodes.forEach(node => {
             const groups = groupsOf.get(node.id);
-            if (hiddenNodes.has(node.id) || (focusSelectedId && groups.length === 0)) return;
             const index = groups.findIndex(sw => collapsedSubworkflows.has(sw.id));
             const sw = groups[index];
             const id = sw ? `collapsed-${sw.id}` : node.id;
-            if (hiddenNodes.has(id)) return;
             shownAs.set(node.id, id);
             if (nodeMap.has(id)) return;
             nodeMap.set(id, sw
                 ? { id, label: sw.label, name: sw.label, cluster: sw.id, color: sw.color, condition: sw.condition, collapsed: true, groups: groups.slice(0, index).map(g => g.id) }
-                : { ...node, label: node.name, minimized: minimizedNodes.has(id), groups: groups.map(g => g.id) });
+                : { ...node, label: node.name, groups: groups.map(g => g.id) });
         });
         const nodes = [...nodeMap.values()];
 
@@ -573,7 +371,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             const A = shownAs.get(e.A);
             const B = shownAs.get(e.B);
             const uid = `${A}__${B}`;
-            if (!A || !B || A === B || edgeMap.has(uid)) return;
+            if (A === B || edgeMap.has(uid)) return;
             const condition = nodeMap.get(A).condition;
             edgeMap.set(uid, { A, B, uid, condition, color: conditionColor(condition) });
         });
@@ -651,19 +449,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .on("dblclick", function (event) {
                         setCollapsed([d.id], true);
                         event.stopPropagation();
-                    })
-                    .on("click", function (event, d) {
-                        // If F is held, enter strict focus on this subworkflow (keep its children)
-                        if (isFPressed) {
-                            focusSelectedId = d.id;      // focus only on this subworkflow
-                            isFPressed = false;         // consume the F state so subsequent clicks behave normally
-                            updateCursors();
-                            renderGraph({ recenter: true });  // re-render with filtering, fitted to the view
-                            event.stopPropagation();
-                        }
-                        reorderSubworkflowGroups();
                     });
-
 
                 // Optionally, add label
                 group.append("text")
@@ -845,7 +631,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .attr("rx", 15)
                     .attr("ry", 15)
                     .attr("fill", d.color)
-                    .attr("stroke", color_stroke_stations)
+                    .attr("stroke", theme.stationStroke)
                     .attr("stroke-width", 4)
                     .on("contextmenu", function (event, d) {
                         event.preventDefault();
@@ -854,110 +640,20 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     .on("dblclick", function (event) {
                         setCollapsed([d.cluster], false);
                         event.stopPropagation();
-                    })
-                    .on("click", function (event, d) {
-
-                        if (isHPressed) {
-
-                            // Save to history (Ctrl+Z shows it again)
-                            deletedHistory.push(d.id);
-
-                            // Hide node
-                            hiddenNodes.add(d.id);
-
-                            saveLayoutState(layoutState);
-                            // Re-render graph
-                            renderGraph();
-
-                            event.stopPropagation();
-                            return; // don't run the normal click logic
-                        }
-
-                        if (isShiftPressed) {
-
-                            //  Shift + click = toggle yellow group (fill highlight)
-                            if (selectedNodes.has(d.id)) {
-                                selectedNodes.delete(d.id);
-                                d3.select(this).attr("fill", d.color || theme.stationFill);  // reset to original fill
-                            } else {
-                                selectedNodes.add(d.id);
-                                d3.select(this).attr("fill", "yellow");            // highlight fill
-                            }
-                        } else {
-                            //  Normal click = clear all grouping
-                            selectedNodes.clear();
-                            d3.selectAll(".station circle, .station rect")
-                                .attr("fill", d => d.color || theme.stationFill);              // reset all fills
-                        }
-
-                        event.stopPropagation();
                     });
-
             } else {
                 // Draw circle for normal node, filled for an input or output of the workflow
                 const isTerminus = d.kind === "input" || d.kind === "output";
                 group.append("circle")
-                    .attr("r", d => d.minimized ? 5 : isTerminus ? 7 : 10)
+                    .attr("r", isTerminus ? 7 : 10)
                     .attr("type", "node")
-                    .attr("fill", d.color = isTerminus ? color_stroke_stations_minized : theme.stationFill)
-                    .attr("stroke", d => d.minimized ? color_stroke_stations_minized : color_stroke_stations)
+                    .attr("fill", isTerminus ? theme.terminusFill : theme.stationFill)
+                    .attr("stroke", theme.stationStroke)
                     .attr("stroke-width", 4)
                     .on("contextmenu", function (event, d) {
                         event.preventDefault();
                         openSource(d.id);
-                    })
-                    .on("click", function (event, d) {
-
-                        if (isHPressed) {
-
-                            // Save to history (Ctrl+Z shows it again)
-                            deletedHistory.push(d.id);
-
-                            // Hide node
-                            hiddenNodes.add(d.id);
-
-                            saveLayoutState(layoutState);
-                            // Re-render graph
-                            renderGraph();
-
-                            event.stopPropagation();
-                            return; // don't run the normal click logic
-                        }
-
-                        if (isMPressed) {
-                            const newVal = !(minimizedNodes.has(d.id));
-                            if (newVal) {
-                                minimizedNodes.add(d.id);
-                            } else {
-                                minimizedNodes.delete(d.id);
-                            }
-
-                            saveLayoutState(layoutState);
-
-                            renderGraph();
-                            event.stopPropagation();
-                            return;
-                        }
-
-                        if (isShiftPressed) {
-                            //  Shift + click = toggle yellow group (fill highlight)
-                            if (selectedNodes.has(d.id)) {
-                                selectedNodes.delete(d.id);
-                                d3.select(this).attr("fill", d.color || theme.stationFill);  // reset to original fill
-                            } else {
-                                selectedNodes.add(d.id);
-                                d3.select(this).attr("fill", "yellow");            // highlight fill
-                            }
-                        } else {
-                            //  Normal click = clear all grouping
-                            selectedNodes.clear();
-                            d3.selectAll(".station circle, .station rect")
-                                .attr("fill", d => d.color || theme.stationFill);              // reset all fills
-                        }
-
-                        event.stopPropagation();
                     });
-
             }
         });
 
@@ -971,7 +667,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             id: node.id,
             label: node.label,
             anchor: node,
-            minimized: node.minimized,
             x: node.x + LABEL_OFFSET_X,
             y: node.collapsed ? node.y + COLLAPSED_LABEL_OFFSET_Y : node.y + LABEL_OFFSET_Y,
             offsetX: LABEL_OFFSET_X,
@@ -989,7 +684,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             .style("font-family", aesthetics.fontFamily)
             .style("font-size", `${labelFontSize}px`)
             .attr("fill", theme.text)
-            .text(d => d.minimized ? "" : d.label);
+            .text(d => d.label);
 
         // Elements of each node, by node id (found once, nodes are moved many times while dragging)
         let nodeGraphics = null;
@@ -1201,10 +896,8 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
 
         function dragstarted(event, d) {
             finishSettling();
-            const selection = selectedNodes.size > 0 ? nodes.filter(n => selectedNodes.has(n.id)) : [d];
-            // the node under the mouse comes first: the others follow it
-            draggedStations = selection.includes(d) ? [d, ...selection.filter(n => n !== d)] : selection;
-            dragTargets = new Map(draggedStations.map(n => [n.id, { x: n.x, y: n.y }]));
+            draggedStations = [d];
+            dragTargets = new Map([[d.id, { x: d.x, y: d.y }]]);
             draggedElement = this;
 
             svg.classed("dragging", true);
@@ -1215,7 +908,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         function dragged(event) {
             if (!dragTargets) return;
             // Brought to the front once it really moves: moving it in the document on mousedown
-            // would cancel the click (h + click to hide, m + click to minimize...)
+            // would cancel the double-click
             if (draggedElement) {
                 d3.select(draggedElement).raise();
                 draggedElement = null;
@@ -1322,7 +1015,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             d3.select(svgRef).call(zoomBehavior.transform, transform);
         }
         hasRendered = true;
-        updateFocusIndicator();
     }
 
     workflowData = metroflowJSONData;
@@ -1339,8 +1031,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         theme.background
     );
     layoutState = loadSavedLayout();
-    hiddenNodes = new Set(layoutState.hidden);
-    minimizedNodes = new Set(layoutState.minimizedNodes);
     collapsedSubworkflows = new Set(layoutState.collapsedSubworkflows);
     selectedEdgeIds = new Set(layoutState.selectedEdgeIds);
 
@@ -1378,7 +1068,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                     saveAesthetics(uploadedAesthetics);
                 }
 
-                const emptyLayout = { positions: {}, hidden: [], minimizedNodes: [], collapsedSubworkflows: [], selectedEdgeIds: [] };
+                const emptyLayout = { positions: {}, collapsedSubworkflows: [], selectedEdgeIds: [] };
                 storage.setItem(getLayoutKey(), JSON.stringify({ ...emptyLayout, ...layout }));
                 reload();
             } catch (err) {

@@ -36,8 +36,6 @@ Select **Preview metro map** above a workflow to see it as an interactive metro 
 - Right-click a station, collapsed subworkflow, or line to open its code or condition.
 - Drag the map to pan, and scroll to zoom.
 - Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
-- Hold `F` and click a subworkflow to focus on it, and press `Escape` to leave.
-- Hold `H` and click a station to hide it, and press `Ctrl`/`Cmd` + `Z` to show it again. Hold `M` and click to minimize it, or `Shift` to select several stations and move them together.
 - The default colors are those of nf-core metro maps. Other palettes are available in the appearance panel.
 - Use the buttons to highlight paths, change the appearance, save the layout, or export the map as SVG or PNG.
 

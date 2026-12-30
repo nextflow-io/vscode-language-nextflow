@@ -31,8 +31,7 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
 }
 
 /* The controls and panels of MetroFlow, in the colors of the editor. Its own
-   styles are added after these, hence the more specific selectors, and the
-   banner sets its colors inline, hence !important. */
+   styles are added after these, hence the more specific selectors. */
 #metroflow-container .metroflow-toolbar .metroflow-btn {
   background: var(--vscode-button-secondaryBackground);
   color: var(--vscode-button-secondaryForeground);
@@ -90,14 +89,4 @@ body[data-vscode-theme-kind="vscode-high-contrast"] .metroflow-logo.on-dark {
 #metroflow-container .metro-aesthetics-panel .ma-palette.active {
   border-color: var(--vscode-focusBorder);
   box-shadow: none;
-}
-/* the logo is in the top left corner, so the focus banner goes below it */
-#metroflow-container .metroflow-focus-indicator {
-  top: 64px !important;
-  background: var(--vscode-editorWidget-background) !important;
-  color: var(--vscode-descriptionForeground) !important;
-  border-color: var(--vscode-editorWidget-border, transparent) !important;
-}
-#metroflow-container .metroflow-focus-indicator .mf-focus-label {
-  color: var(--vscode-editorWidget-foreground) !important;
 }
