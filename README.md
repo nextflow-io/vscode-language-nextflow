@@ -18,6 +18,7 @@ The extension uses the [Nextflow language server](https://github.com/nextflow-io
 - Hover hints
 - Rename
 - DAG preview for workflows
+- [Metro map preview](#metro-map-preview) for workflows
 - Config preview for processes
 
 Read the [Nextflow documentation](https://nextflow.io/docs/latest/vscode.html) for more information about the Nextflow language server.
@@ -26,6 +27,21 @@ Related blog posts:
 
 - [Modernizing the Nextflow Developer Experience (Part 1): The IDE](https://seqera.io/blog/modernizing-nextflow-developer-experience/)
 - [Modernizing the Nextflow Developer Experience (Part 2): The Language Server](https://seqera.io/blog/modernizing-nextflow-developer-experience-part-2/)
+
+### Metro map preview
+
+Select **Preview metro map** above a workflow to see it as an interactive metro map, with every subworkflow that it calls. Each process is a station, and lines show how data flows between them. The longest routes through the workflow have the colors of nf-core metro maps, and the other lines are grey. A route follows the data flow and avoids steps that clearly exclude each other, but it is not necessarily the path of an actual run. Routes are side by side where they follow the same way. Thin lines are shortcuts, i.e. there is also a longer route between the same stations.
+
+- Double-click a subworkflow to collapse or expand it. They are all collapsed initially. Use the buttons to expand or collapse one level at a time.
+- Right-click a station, collapsed subworkflow, or line to open its definition, call, or conditions. A line has the conditions of the station that it leaves.
+- Click a colored line to highlight its route. Click it again, or anywhere else on the map, to show all of them.
+- Drag the map to pan, and scroll to zoom.
+- Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
+- Use the buttons to reset the layout, or export the map as SVG or PNG.
+
+The map is updated when you save one of its scripts. It requires a version of the Nextflow language server that supports the `nextflow.server.previewPipeline` command.
+
+The metro map is based on [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow), created by George Marchment at Université Paris-Saclay.
 
 ### Project view
 
