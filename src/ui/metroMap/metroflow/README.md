@@ -4,7 +4,7 @@ The drawing code of the metro map preview. It is based on [MetroFlow](https://gi
 
 The main differences from the original are:
 
-- It is written in TypeScript instead of JavaScript.
+- It is written in TypeScript instead of JavaScript, and split into smaller modules. `renderMetroflow.ts` is the entry point.
 - What is shown is laid out again each time a subworkflow is collapsed or expanded, with the `layout` option. The original takes the position of every station as input, and puts a collapsed subworkflow at the centre of its stations.
 - Shortcuts, i.e. lines that bypass a longer route, are thin.
 - Lines turn before the column of the station that they reach, instead of running through the other stations of that column.

@@ -69,6 +69,17 @@ export function isDark(color: string): boolean {
   return d3.hcl(color).l < 50;
 }
 
+// A color that stands out from the given one, for borders and titles. Dark shades are near
+// black, so they need twice the change to stand out as much.
+export function contrasted(
+  color: string,
+  k: number,
+  background: string
+): string {
+  const c = d3.color(color)!;
+  return (isDark(background) ? c.brighter(2 * k) : c.darker(k)).toString();
+}
+
 // Subworkflow backgrounds are light shades, getting darker with depth. On a dark background,
 // the same shade is mirrored: dark, getting lighter with depth, just above the background.
 function fitToBackground(color: string, background: string): string {

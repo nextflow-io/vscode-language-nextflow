@@ -1,12 +1,6 @@
 // Export of the map as SVG or PNG. No dependency besides the browser.
 
-/** An area of the map. */
-export interface Box {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
+import type { Box } from "./shownGraph";
 
 function serialize(svgEl: SVGSVGElement): string {
   let source = new XMLSerializer().serializeToString(svgEl);
