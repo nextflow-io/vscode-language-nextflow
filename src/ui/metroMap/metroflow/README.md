@@ -11,6 +11,7 @@ The main differences from the original are:
 - Subworkflows are moved with a grip next to their title, and dragging anywhere else in them pans the map. Cursors show what the mouse does.
 - The only color palette is the one of nf-core, from the default theme of [nf-metro](https://github.com/seqeralabs/nf-metro), with lighter shades on a dark background.
 - Each of the longest routes has a color of the palette and the other lines are grey, see `../routes.ts`. The original has a color for each condition.
+- Routes are side by side where they would be on top of each other, see `../lanes.ts`.
 - Subworkflow boxes fit what they contain.
 - Inputs and outputs of the workflow are small stations.
 - The page provides the right-click menu, with `host.openMenu`, and code is opened in the editor instead of a pop-up.

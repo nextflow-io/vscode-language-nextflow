@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import type { PipelineGraph } from "@shared/pipelineGraph";
 import { getFacts, mergeFacts } from "./facts";
+import { assignLanes, type LaneLine } from "./lanes";
 import { createLayout, findShortcuts } from "./layout";
 import { buildMetroMap, conditionText } from "./metroMap";
 import { assignColors, findRoutes } from "./routes";
@@ -191,4 +192,67 @@ test("lay out stations from left to right without overlaps", async () => {
   assert.ok(a.x < b.x && b.x === c.x && c.x < d.x);
   assert.ok(Math.abs(b.y - c.y) >= 50);
   assert.deepEqual([...shortcuts], [input[4]]);
+});
+
+const lane = (
+  route: number,
+  [x1, y1]: number[],
+  [x2, y2]: number[],
+  elbow: number | null = x2 - 40
+): LaneLine => ({
+  route,
+  source: { x: x1, y: y1 },
+  target: { x: x2, y: y2 },
+  elbow
+});
+
+test("a line on its own is not moved", () => {
+  const none = { start: 0, turn: 0, end: 0 };
+  assert.deepEqual(
+    assignLanes([
+      lane(0, [0, 0], [100, 50]),
+      lane(0, [100, 50], [200, 50]),
+      lane(1, [0, 200], [100, 300])
+    ]),
+    [none, none, none]
+  );
+});
+
+test("routes between the same stations are side by side", () => {
+  const [a, b] = assignLanes([
+    lane(0, [0, 0], [100, 100]),
+    lane(1, [0, 0], [100, 100])
+  ]);
+  assert.equal(Math.abs(a.start - b.start), 7);
+  assert.equal(Math.abs(a.turn - b.turn), 7);
+  assert.equal(Math.abs(a.end - b.end), 7);
+  // they don't cross: the one that leaves on top turns down last
+  assert.equal(a.start < b.start, a.turn > b.turn);
+  assert.equal(a.end < b.end, a.turn > b.turn);
+});
+
+test("a route that turns up is above one that turns down", () => {
+  const [down, up] = assignLanes([
+    lane(0, [0, 0], [100, 100]),
+    lane(1, [0, 0], [100, -100])
+  ]);
+  assert.ok(up.start < down.start);
+});
+
+test("a route keeps its lane through the stations of a row", () => {
+  const [a, b] = assignLanes([
+    lane(0, [0, 0], [100, 0]),
+    lane(0, [100, 0], [200, 0]),
+    lane(1, [100, 0], [200, 100])
+  ]);
+  assert.notEqual(a.end, 0);
+  assert.equal(a.end, b.start);
+});
+
+test("lanes stay within the shape of a station", () => {
+  const starts = assignLanes(
+    [...Array(8).keys()].map((i) => lane(i, [0, 0], [100, 50 * (i + 1)]))
+  ).map(({ start }) => start);
+  assert.equal(new Set(starts).size, 8);
+  assert.ok(Math.max(...starts.map(Math.abs)) <= 7);
 });

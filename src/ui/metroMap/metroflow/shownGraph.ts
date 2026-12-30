@@ -1,4 +1,5 @@
 import type { Condition } from "@shared/pipelineGraph";
+import { NO_OFFSETS, type Offsets } from "../lanes";
 import type { LayoutEdge, LayoutNode } from "../layout";
 import type { MapSubworkflow, MetroMap, Station } from "../metroMap";
 
@@ -31,6 +32,8 @@ export interface MapEdge extends LayoutEdge {
   shortcut: boolean;
   /** Where the line turns, null if it has no room to turn before its end. */
   elbow: number | null;
+  /** Puts it next to the lines of other routes. */
+  offsets: Offsets;
 }
 
 /** An expanded subworkflow, drawn as a box around its stations. */
@@ -137,7 +140,8 @@ export function getShownGraph(
       B,
       connections: [connection],
       shortcut: false,
-      elbow: null
+      elbow: null,
+      offsets: NO_OFFSETS
     });
   }
 

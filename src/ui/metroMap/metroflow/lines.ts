@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { assignLanes, type Offsets } from "../lanes";
 import type { Box, MapEdge, MapNode, Point, ShownGraph } from "./shownGraph";
 import { shapeExtent } from "./stations";
 import type { Layer } from "./view";
@@ -56,18 +57,45 @@ export function createLines(
     return x > source.x + 2 * CORNER_RADIUS ? x : null;
   }
 
+  /** Put the routes side by side. Returns the lines that this moves. */
+  function updateLanes(): Set<MapEdge> {
+    const routed = edges.filter((edge) => edge.route !== undefined);
+    const offsets = assignLanes(
+      routed.map(({ A, B, route, elbow }) => ({
+        route: route!,
+        source: nodesById.get(A)!,
+        target: nodesById.get(B)!,
+        elbow
+      }))
+    );
+    const moved = new Set<MapEdge>();
+    routed.forEach((edge, i) => {
+      const { start, turn, end } = offsets[i];
+      const last = edge.offsets;
+      if (start !== last.start || turn !== last.turn || end !== last.end) {
+        edge.offsets = offsets[i];
+        moved.add(edge);
+      }
+    });
+    return moved;
+  }
+
   return {
     update(nodeIds) {
-      const affected = (edge: MapEdge) =>
+      const ofNodes = (edge: MapEdge) =>
         !nodeIds || nodeIds.has(edge.A) || nodeIds.has(edge.B);
+      for (const edge of edges.filter(ofNodes)) {
+        edge.elbow = getElbow(nodesById.get(edge.A)!, nodesById.get(edge.B)!);
+      }
+      const moved = updateLanes();
+      const affected = (edge: MapEdge) => ofNodes(edge) || moved.has(edge);
       const paths = layers.lines
         .selectAll<SVGPathElement, MapEdge>("path.edge")
         .filter(affected);
       paths.attr("d", (edge) => {
         const source = nodesById.get(edge.A)!;
         const target = nodesById.get(edge.B)!;
-        edge.elbow = getElbow(source, target);
-        return linePath(source, target, edge.elbow);
+        return linePath(source, target, edge.elbow, edge.offsets);
       });
 
       layers.arrows
@@ -91,7 +119,14 @@ export function createLines(
  * The path of a line, with rounded corners: horizontal, vertical at the elbow,
  * then horizontal. Without an elbow, it arrives vertically.
  */
-function linePath(source: Point, target: Point, elbow: number | null): string {
+function linePath(
+  from: Point,
+  to: Point,
+  elbow: number | null,
+  offsets: Offsets
+): string {
+  const source = { x: from.x, y: from.y + offsets.start };
+  const target = { x: to.x, y: to.y + offsets.end };
   const dx = target.x - source.x;
   const dy = target.y - source.y;
   if (dx === 0 || dy === 0) {
@@ -100,7 +135,7 @@ function linePath(source: Point, target: Point, elbow: number | null): string {
   const xSign = Math.sign(dx);
   const ySign = Math.sign(dy);
   const sweep = xSign === ySign ? 1 : 0;
-  const x = elbow ?? target.x;
+  const x = elbow === null ? target.x : elbow + offsets.turn;
   const radius = Math.min(
     CORNER_RADIUS,
     Math.abs(x - source.x) / 2,
