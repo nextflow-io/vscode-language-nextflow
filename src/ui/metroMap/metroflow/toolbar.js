@@ -147,12 +147,11 @@ export function createExportPanel(root, svgEl) {
                 showStatus("Preparing…");
                 if (button.dataset.format === "svg") {
                     downloadSVG(svgEl);
-                    showStatus("✓ SVG downloaded");
+                    showStatus("");
                 } else {
                     const used = await downloadPNG(svgEl, PNG_SCALE);
                     // a map too big for the canvas is exported at a lower resolution
-                    const reduced = used < PNG_SCALE ? ` at ${used.toFixed(1)}x (the largest size the browser can draw)` : "";
-                    showStatus(`✓ PNG downloaded${reduced}`);
+                    showStatus(used < PNG_SCALE ? `Exported at ${used.toFixed(1)}x, the largest size the browser can draw` : "");
                 }
             } catch (error) {
                 console.error("Export error:", error);
