@@ -1,8 +1,6 @@
 // Actions of the metro map controls which do not depend on the map rendering:
 // export as SVG/PNG, and the layout reset. No dependency besides the browser.
 
-import { storage, getLayoutKey } from './storage.js';
-
 // What the map asks of the page it is embedded in. The defaults use the browser; a page
 // where these are not available (e.g. a VS Code webview) replaces them with setHost.
 const browserHost = {
@@ -11,9 +9,6 @@ const browserHost = {
         triggerDownload(url, filename);
         URL.revokeObjectURL(url);
     },
-    notify(message) {
-        alert(message);
-    },
     reload() {
         location.reload();
     },
@@ -21,10 +16,14 @@ const browserHost = {
 
 let host = browserHost;
 
-// overrides: any of { saveFile(filename, blob), notify(message), reload(),
+// overrides: any of { saveFile(filename, blob), saveLayout(layout), reload(),
 //   openSource(id, { onlyConditions }) }
 export function setHost(overrides = {}) {
     host = { ...browserHost, ...overrides };
+}
+
+export function saveLayout(layout) {
+    host.saveLayout(layout);
 }
 
 // id: the id of a station or the path of a subworkflow
@@ -188,12 +187,8 @@ export async function copyPNG(svgEl, scale = 1) {
     return rendered.scale;
 }
 
-// Forgets the layout, and reloads to start from the original map
+// Forgets the layout, and shows the original map
 export function resetLayout() {
-    if (!storage.getItem(getLayoutKey())) {
-        host.notify("No layout is currently saved.");
-        return;
-    }
-    storage.removeItem(getLayoutKey());
+    host.saveLayout(null);
     host.reload();
 }

@@ -4,7 +4,8 @@ import type {
   MetroMapEvent,
   MetroMapRequest,
   OpenTarget,
-  PipelineGraph
+  PipelineGraph,
+  SavedLayout
 } from "@shared/pipelineGraph";
 import { createLayout, GROUP_MARGIN } from "./layout";
 import { buildMetroMap, conditionText, type Source } from "./metroMap";
@@ -15,26 +16,6 @@ const post = (message: MetroMapRequest) => vscode.postMessage(message);
 
 const readJson = (id: string) =>
   JSON.parse(document.getElementById(id)!.textContent!);
-
-/**
- * The layout of this map, which the extension saves, since all webviews share the same local storage.
- */
-const stored: Record<string, string> = readJson("metro-map-storage");
-const storage = {
-  getItem: (key: string) => stored[key] ?? null,
-  setItem(key: string, value: string) {
-    if (stored[key] !== value) {
-      stored[key] = value;
-      post({ type: "storage", key, value });
-    }
-  },
-  removeItem(key: string) {
-    if (key in stored) {
-      delete stored[key];
-      post({ type: "storage", key, value: null });
-    }
-  }
-};
 
 /** The colors and font of the editor. What the theme lacks has a default. */
 function editorTheme() {
@@ -69,6 +50,7 @@ function openTargets(
 
 async function main() {
   const layout = await createLayout();
+  let savedLayout: SavedLayout | null = readJson("metro-map-layout");
   let model = buildMetroMap(readJson("metro-map-data") as PipelineGraph);
 
   const render = () => {
@@ -78,7 +60,7 @@ async function main() {
       layout,
       collapsed: Object.keys(map.subworkflows),
       groupMargin: GROUP_MARGIN,
-      storage,
+      savedLayout,
       theme: editorTheme(),
       keepView: true,
       export: { pngScales: [3], copy: false },
@@ -93,7 +75,10 @@ async function main() {
           };
           reader.readAsDataURL(blob);
         },
-        notify: (message) => post({ type: "notify", message }),
+        saveLayout(layout) {
+          savedLayout = layout;
+          post({ type: "saveLayout", layout });
+        },
         reload: render,
         openSource(id, { onlyConditions }) {
           const targets = openTargets(sources.get(id)!, onlyConditions);

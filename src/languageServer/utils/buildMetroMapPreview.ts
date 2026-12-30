@@ -1,18 +1,18 @@
 import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 
-import type { PipelineGraph } from "../../shared/pipelineGraph";
+import type { PipelineGraph, SavedLayout } from "../../shared/pipelineGraph";
 
 /**
  * Build the page of the metro map, which is drawn by `src/ui/metroMap`.
  *
- * @param stored what was saved for this map, i.e. its layout
+ * @param savedLayout what the user changed in this map before
  */
 export function buildMetroMapPreview(
   graph: PipelineGraph,
   webview: vscode.Webview,
   extensionUri: vscode.Uri,
-  stored: Record<string, string>
+  savedLayout?: SavedLayout
 ): string {
   const nonce = randomUUID();
   const uri = (...segments: string[]) =>
@@ -45,7 +45,7 @@ export function buildMetroMapPreview(
     <img class="metroflow-logo on-light" src="${uri("images", "metroflow_logo.png")}" alt="MetroFlow">
     <img class="metroflow-logo on-dark" src="${uri("images", "metroflow_logo_white_text.png")}" alt="MetroFlow">
     <script type="application/json" id="metro-map-data">${json(graph)}</script>
-    <script type="application/json" id="metro-map-storage">${json(stored)}</script>
+    <script type="application/json" id="metro-map-layout">${json(savedLayout ?? null)}</script>
     <script nonce="${nonce}" src="${uri("media", "metroMap.js")}"></script>
   </body>
 </html>`;

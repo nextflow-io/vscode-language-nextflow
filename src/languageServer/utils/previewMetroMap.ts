@@ -6,7 +6,8 @@ import type {
   MetroMapEvent,
   MetroMapRequest,
   OpenTarget,
-  PipelineGraph
+  PipelineGraph,
+  SavedLayout
 } from "../../shared/pipelineGraph";
 import { buildMetroMapPreview } from "./buildMetroMapPreview";
 
@@ -56,7 +57,7 @@ export async function previewMetroMap(
     }
   );
   const post = (message: MetroMapEvent) => panel.webview.postMessage(message);
-  const storage = new MetroMapStorage(context, uri, name);
+  const layoutKey = `nextflow.metroMap.savedLayout:${vscode.Uri.parse(uri)}#${name ?? ""}`;
 
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -97,14 +98,14 @@ export async function previewMetroMap(
       case "open":
         await openTarget(message.targets);
         return;
-      case "storage":
-        await storage.set(message.key, message.value);
+      case "saveLayout":
+        await context.workspaceState.update(
+          layoutKey,
+          message.layout ?? undefined
+        );
         return;
       case "saveFile":
         await saveFile(path.dirname(vscode.Uri.parse(uri).fsPath), message);
-        return;
-      case "notify":
-        vscode.window.showInformationMessage(message.message);
         return;
     }
   });
@@ -112,7 +113,7 @@ export async function previewMetroMap(
     graph,
     panel.webview,
     extensionUri,
-    storage.all()
+    context.workspaceState.get<SavedLayout>(layoutKey)
   );
 }
 
@@ -192,31 +193,5 @@ async function saveFile(
   });
   if (target) {
     await vscode.workspace.fs.writeFile(target, Buffer.from(data, "base64"));
-  }
-}
-
-/** What MetroFlow saves: the layout of each map in the workspace. */
-class MetroMapStorage {
-  private readonly layoutKey: string;
-
-  constructor(
-    private readonly context: vscode.ExtensionContext,
-    uri: string,
-    name?: string
-  ) {
-    this.layoutKey = `nextflow.metroMap.layout:${vscode.Uri.parse(uri)}#${name ?? ""}`;
-  }
-
-  all(): Record<string, string> {
-    return this.context.workspaceState.get(this.layoutKey, {});
-  }
-
-  /** Save a value, or remove it if it is null. */
-  async set(key: string, value: string | null) {
-    const { [key]: _, ...rest } = this.all();
-    await this.context.workspaceState.update(
-      this.layoutKey,
-      value !== null ? { ...rest, [key]: value } : rest
-    );
   }
 }

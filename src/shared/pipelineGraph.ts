@@ -54,12 +54,18 @@ export interface OpenTarget {
   location: Location;
 }
 
+/** What the user changed in a metro map. */
+export interface SavedLayout {
+  /** The stations that were moved, by id. */
+  positions: Record<string, { x: number; y: number }>;
+  collapsedSubworkflows: string[];
+}
+
 /** What the metro map asks of the extension. */
 export type MetroMapRequest =
   | { type: "open"; targets: OpenTarget[] }
-  | { type: "storage"; key: string; value: string | null }
-  | { type: "saveFile"; filename: string; data: string }
-  | { type: "notify"; message: string };
+  | { type: "saveLayout"; layout: SavedLayout | null }
+  | { type: "saveFile"; filename: string; data: string };
 
 /** What the extension sends to the metro map. */
 export type MetroMapEvent = { type: "update"; graph: PipelineGraph };

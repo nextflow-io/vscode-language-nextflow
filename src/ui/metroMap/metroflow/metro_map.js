@@ -2,8 +2,7 @@ import * as d3 from 'd3';
 
 import { applyColors, isDark } from './color_utils.js';
 
-import { resetLayout, setHost, openSource } from './actions.js';
-import { storage, setStorage, getLayoutKey } from './storage.js';
+import { resetLayout, setHost, saveLayout, openSource } from './actions.js';
 import { createToolbar, createExportPanel, CONTROLS } from './toolbar.js';
 
 // Colors and font of the map, which a page can change to match its own (options.theme)
@@ -77,22 +76,18 @@ function setupContainer(containerOption, background) {
 // options.host: replaces what the map does with the browser, for pages where it is not
 //   available (e.g. a VS Code webview). Any of:
 //   saveFile(filename, blob): save an export (default: download it)
-//   notify(message): show a message to the user (default: alert)
+//   saveLayout(layout): keep the layout for the next time, or forget it if it is null
 //   reload(): show the map again after the layout changed (default: reload the page)
 //   openSource(id, { onlyConditions }): open the code or a condition of a station (by id) or a
 //     subworkflow (by path) in an editor
 // options.keepView: when the map replaces one drawn in the same container (e.g. updated data),
 //   keep its zoom and pan instead of fitting the map to the view (default: false).
-// options.layoutKey: key under which the layout of this map is saved (default: the same for
-//   all maps), e.g. the name of the workflow, so that each map keeps its own layout.
-// options.storage: where the layout is saved, instead of the local storage
-//   of the browser: { getItem(key), setItem(key, value), removeItem(key) }, synchronous.
+// options.savedLayout: what was last given to host.saveLayout for this map, if any.
 // options.export: what the export panel offers besides SVG, e.g. { pngScales: [3], copy: false }
 //   pngScales: PNG resolutions among 1, 2 and 3 (default: all); copy: PNG copy buttons (default: true)
 export function renderMetroflow(metroflowJSONData, options = {}) {
 
     setHost(options.host);
-    setStorage(options.storage, options.layoutKey);
 
     const theme = { ...DEFAULT_THEME, ...options.theme };
     // Subworkflow borders and titles contrast with their background. Dark shades are near
@@ -126,7 +121,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         // the positions chosen by the user are those of another map
         layoutState.positions = {};
         layout = null;
-        saveLayoutState(layoutState);
+        saveLayoutState();
         renderGraph({ anchor: before ? { id: anchor, ...before } : null, recenter: !before });
     }
 
@@ -213,18 +208,9 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     }
 
 
-    function loadSavedLayout() {
-        const initial = { positions: {}, collapsedSubworkflows: options.collapsed };
-        try {
-            return { ...initial, ...JSON.parse(storage.getItem(getLayoutKey())) };
-        } catch {
-            return initial;
-        }
-    }
-
-    function saveLayoutState(state) {
-        layoutState.collapsedSubworkflows =  Array.from(collapsedSubworkflows);
-        storage.setItem(getLayoutKey(), JSON.stringify(state));
+    function saveLayoutState() {
+        layoutState.collapsedSubworkflows = Array.from(collapsedSubworkflows);
+        saveLayout(layoutState);
     }
 
     // Redraws the map. The current zoom/pan is kept (no jump when collapsing...),
@@ -451,7 +437,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
                             flushDrag();
                             svg.classed("dragging", false);
                             group.select("rect").attr("stroke-width", 4);
-                            saveLayoutState(layoutState);
+                            saveLayoutState();
                             dragStartPositions = null;
                         })
                 );
@@ -773,7 +759,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
             draggedElement = null;
             d3.select(this).select("circle").attr("stroke-width", 4);
             svg.classed("dragging", false);
-            saveLayoutState(layoutState);
+            saveLayoutState();
         }
 
 
@@ -863,7 +849,7 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
     workflowData = metroflowJSONData;
     const conditionColor = applyColors(workflowData, theme.background);
 
-    layoutState = loadSavedLayout();
+    layoutState = options.savedLayout ?? { positions: {}, collapsedSubworkflows: options.collapsed };
     collapsedSubworkflows = new Set(layoutState.collapsedSubworkflows);
 
     // Controls, shown by default when metroflow manages the container
