@@ -93,7 +93,6 @@ async function main() {
           };
           reader.readAsDataURL(blob);
         },
-        toggleFullscreen: () => post({ type: "toggleFullscreen" }),
         notify: (message) => post({ type: "notify", message }),
         reload: render,
         openSource(id, { onlyConditions }) {

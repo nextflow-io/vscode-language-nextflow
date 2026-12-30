@@ -14,7 +14,6 @@ export interface MetroflowOptions {
   export?: { pngScales?: number[]; copy?: boolean };
   host: {
     saveFile(filename: string, blob: Blob): void;
-    toggleFullscreen(): void;
     notify(message: string): void;
     reload(): void;
     /** Open the code or a condition of a station or subworkflow. */

@@ -1,4 +1,4 @@
-// Actions of the metro map controls which do not depend on the map rendering: fullscreen,
+// Actions of the metro map controls which do not depend on the map rendering:
 // export as SVG/PNG, and the layout reset. No dependency besides the browser.
 
 import { storage, getLayoutKey } from './storage.js';
@@ -11,15 +11,6 @@ const browserHost = {
         triggerDownload(url, filename);
         URL.revokeObjectURL(url);
     },
-    toggleFullscreen(element) {
-        if (!document.fullscreenElement) {
-            element.requestFullscreen().catch(err => {
-                console.error("Error attempting fullscreen:", err);
-            });
-        } else {
-            document.exitFullscreen();
-        }
-    },
     notify(message) {
         alert(message);
     },
@@ -30,18 +21,10 @@ const browserHost = {
 
 let host = browserHost;
 
-// overrides: any of { saveFile(filename, blob), toggleFullscreen(element), notify(message), reload(),
+// overrides: any of { saveFile(filename, blob), notify(message), reload(),
 //   openSource(id, { onlyConditions }) }
 export function setHost(overrides = {}) {
     host = { ...browserHost, ...overrides };
-}
-
-export function toggleFullscreen(element) {
-    host.toggleFullscreen(element);
-}
-
-export function notify(message) {
-    host.notify(message);
 }
 
 // id: the id of a station or the path of a subworkflow

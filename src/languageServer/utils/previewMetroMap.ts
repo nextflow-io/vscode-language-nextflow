@@ -103,12 +103,6 @@ export async function previewMetroMap(
       case "saveFile":
         await saveFile(path.dirname(vscode.Uri.parse(uri).fsPath), message);
         return;
-      case "toggleFullscreen":
-        // the webview has focus, so this maximizes its editor group
-        await vscode.commands.executeCommand(
-          "workbench.action.toggleMaximizeEditorGroup"
-        );
-        return;
       case "notify":
         vscode.window.showInformationMessage(message.message);
         return;

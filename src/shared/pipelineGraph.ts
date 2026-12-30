@@ -59,7 +59,6 @@ export type MetroMapRequest =
   | { type: "open"; targets: OpenTarget[] }
   | { type: "storage"; key: string; value: string | null }
   | { type: "saveFile"; filename: string; data: string }
-  | { type: "toggleFullscreen" }
   | { type: "notify"; message: string };
 
 /** What the extension sends to the metro map. */

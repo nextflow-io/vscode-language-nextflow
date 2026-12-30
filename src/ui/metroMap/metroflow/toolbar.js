@@ -1,11 +1,10 @@
-// Controls of the metro map (fullscreen, export, collapse...), built by
+// Controls of the metro map (export, collapse...), built by
 // metroflow itself so that the map works the same wherever it is embedded.
 
 import { copyPNG, downloadPNG, downloadSVG } from './actions.js';
 
 // Every control, in display order. Groups are separated by a gap.
 export const CONTROLS = [
-    { name: "fullscreen", label: "Fullscreen", group: 0 },
     { name: "export", label: "Export Map", group: 0 },
     { name: "expand", label: "Expand Subworkflows", group: 1 },
     { name: "collapse", label: "Collapse Subworkflows", group: 1 },
@@ -14,7 +13,6 @@ export const CONTROLS = [
 
 // Icons (24x24, drawn with the current color)
 const ICONS = {
-    fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
     export: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
     expand: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
     collapse: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',

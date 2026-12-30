@@ -2,7 +2,7 @@ import * as d3 from 'd3';
 
 import { applyColors, isDark } from './color_utils.js';
 
-import { toggleFullscreen, resetLayout, setHost, openSource } from './actions.js';
+import { resetLayout, setHost, openSource } from './actions.js';
 import { storage, setStorage, getLayoutKey } from './storage.js';
 import { createToolbar, createExportPanel, CONTROLS } from './toolbar.js';
 
@@ -70,14 +70,13 @@ function setupContainer(containerOption, background) {
 // options.collapsed: paths of the subworkflows that are collapsed when no layout is saved.
 // options.groupMargin: space between a subworkflow box and what it contains.
 // options.controls: true (all controls, default), false (none), or the list
-//   of the controls to show, among "fullscreen", "export", "collapse",
+//   of the controls to show, among "export", "collapse",
 //   "resetLayout".
 // options.theme: colors and font of the map, any of those of DEFAULT_THEME, e.g. { background: "#1e1e1e", text: "#ccc" }.
 //   Subworkflow backgrounds follow: on a dark background they are dark shades.
 // options.host: replaces what the map does with the browser, for pages where it is not
 //   available (e.g. a VS Code webview). Any of:
 //   saveFile(filename, blob): save an export (default: download it)
-//   toggleFullscreen(element): enter / exit fullscreen (default: Fullscreen API)
 //   notify(message): show a message to the user (default: alert)
 //   reload(): show the map again after the layout changed (default: reload the page)
 //   openSource(id, { onlyConditions }): open the code or a condition of a station (by id) or a
@@ -873,7 +872,6 @@ export function renderMetroflow(metroflowJSONData, options = {}) {
         const names = Array.isArray(showControls) ? showControls : CONTROLS.map(c => c.name);
         exportPanel = createExportPanel(rootElement, svgRef, options.export);
         createToolbar(rootElement, {
-            fullscreen: () => toggleFullscreen(rootElement),
             export: () => exportPanel.toggle(),
             collapse: collapseDeepest,
             expand: expandOutermost,
