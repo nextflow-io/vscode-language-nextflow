@@ -10,7 +10,7 @@ import type {
 import { showContextMenu, type MenuItem } from "./contextMenu";
 import { createLayout, GROUP_MARGIN } from "./layout";
 import { buildMetroMap, conditionText, type Source } from "./metroMap";
-import { renderMetroflow } from "./metroflow/metro_map.js";
+import { renderMetroflow } from "./metroflow/renderMetroflow";
 
 const vscode = window.acquireVsCodeApi();
 const post = (message: MetroMapRequest) => vscode.postMessage(message);
@@ -58,7 +58,7 @@ async function main() {
   const render = () => {
     const { map, sources } = model;
     renderMetroflow(map, {
-      container: "#metroflow-container",
+      container: document.getElementById("metroflow-container")!,
       layout,
       groupMargin: GROUP_MARGIN,
       savedLayout,

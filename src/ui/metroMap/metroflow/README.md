@@ -2,8 +2,9 @@
 
 The drawing code of the metro map preview. It is based on [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow) by George Marchment, from commit `1784e61`, and evolves independently of it. MetroFlow is distributed under the MIT license, see [LICENSE](LICENSE).
 
-The files still have the style of the original, and are excluded from Prettier. The main differences are:
+The main differences from the original are:
 
+- It is written in TypeScript instead of JavaScript.
 - What is shown is laid out again each time a subworkflow is collapsed or expanded, with the `layout` option. The original takes the position of every station as input, and puts a collapsed subworkflow at the centre of its stations.
 - Shortcuts, i.e. lines that bypass a longer route, are thin.
 - Lines turn before the column of the station that they reach, instead of running through the other stations of that column.

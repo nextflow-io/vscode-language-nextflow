@@ -2,6 +2,3 @@
 build
 coverage
 dist
-
-# Kept in the style of the original, see src/ui/metroMap/metroflow/README.md
-src/ui/metroMap/metroflow/*.js
