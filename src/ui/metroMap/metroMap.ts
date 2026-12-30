@@ -10,6 +10,8 @@ import type {
 export interface Station {
   id: string;
   name: string;
+  /** Its name with those of the workflows that contain it. */
+  qualifiedName: string;
   kind: PipelineNode["kind"];
   /** Including the conditions of the subworkflows that contain it. */
   conditions: Condition[];
@@ -20,6 +22,7 @@ export interface MapSubworkflow {
   /** The ids of the stations that it contains, including nested ones. */
   nodes: string[];
   label: string;
+  qualifiedName: string;
   conditions: Condition[];
 }
 
@@ -81,6 +84,7 @@ export function buildMetroMap(graph: PipelineGraph): MetroMapModel {
     subworkflows[path] = {
       nodes: [],
       label: lastSegment(s.name),
+      qualifiedName: s.name,
       ...describe(path, s, chain)
     };
   }
@@ -93,6 +97,7 @@ export function buildMetroMap(graph: PipelineGraph): MetroMapModel {
     return {
       id: node.id,
       name: lastSegment(node.name),
+      qualifiedName: node.name,
       kind: node.kind,
       ...describe(node.id, node, chain)
     };
@@ -111,6 +116,10 @@ export function buildMetroMap(graph: PipelineGraph): MetroMapModel {
   }));
   return { map: { nodes, edges, subworkflows }, sources };
 }
+
+/** The id of a connection between two stations. */
+export const connectionId = ({ A, B }: { A: string; B: string }) =>
+  `${A}__${B}`;
 
 export function conditionText(condition: Condition): string {
   return condition.negated ? `!(${condition.text})` : condition.text;

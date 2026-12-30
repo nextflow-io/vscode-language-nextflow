@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { randomUUID } from "crypto";
 
-import type { PipelineGraph, SavedLayout } from "../../shared/pipelineGraph";
+import type { MetroMapData, SavedLayout } from "../../shared/pipelineGraph";
 
 /**
  * Build the page of the metro map, which is drawn by `src/ui/metroMap`.
@@ -9,7 +9,7 @@ import type { PipelineGraph, SavedLayout } from "../../shared/pipelineGraph";
  * @param savedLayout what the user changed in this map before
  */
 export function buildMetroMapPreview(
-  graph: PipelineGraph,
+  data: MetroMapData,
   webview: vscode.Webview,
   extensionUri: vscode.Uri,
   savedLayout?: SavedLayout
@@ -42,7 +42,7 @@ export function buildMetroMapPreview(
   </head>
   <body>
     <div id="metroflow-container"></div>
-    <script type="application/json" id="metro-map-data">${json(graph)}</script>
+    <script type="application/json" id="metro-map-data">${json(data)}</script>
     <script type="application/json" id="metro-map-layout">${json(savedLayout ?? null)}</script>
     <script nonce="${nonce}" src="${uri("media", "metroMap.js")}"></script>
   </body>

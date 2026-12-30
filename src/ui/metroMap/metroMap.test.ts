@@ -8,6 +8,7 @@ import { getFacts, mergeFacts } from "./facts";
 import { assignLanes, type LaneLine } from "./lanes";
 import { createLayout, findShortcuts } from "./layout";
 import { buildMetroMap, conditionText } from "./metroMap";
+import { findNamedRoutes } from "./namedRoutes";
 import { assignColors, findRoutes } from "./routes";
 
 const location = (uri: string, line: number) => ({
@@ -255,4 +256,96 @@ test("lanes stay within the shape of a station", () => {
   ).map(({ start }) => start);
   assert.equal(new Set(starts).size, 8);
   assert.ok(Math.max(...starts.map(Math.abs)) <= 7);
+});
+
+/**
+ * GENOME leads to both aligners, which are for different values of a
+ * parameter. READS has a side branch, QC, and so does STAR, STATS.
+ */
+const ROUTED = buildMetroMap({
+  nodes: (
+    [
+      ["GENOME"],
+      ["READS"],
+      ["QC"],
+      ["ALIGN:STAR", "p.aligner == 'star'"],
+      ["ALIGN:BWA", "p.aligner == 'bwa'"],
+      ["STATS"],
+      ["COUNT:SORT"],
+      ["REPORT"],
+      ["OTHER:SORT"]
+    ] as [string, string?][]
+  ).map(([id, text]) => ({
+    id,
+    name: id,
+    kind: "process",
+    parent: id.includes(":") ? id.split(":")[0] : undefined,
+    conditions: text ? [{ text, negated: false }] : []
+  })),
+  edges: [
+    ["GENOME", "ALIGN:STAR"],
+    ["GENOME", "ALIGN:BWA"],
+    ["READS", "QC"],
+    ["READS", "ALIGN:STAR"],
+    ["READS", "ALIGN:BWA"],
+    ["ALIGN:STAR", "STATS"],
+    ["ALIGN:STAR", "COUNT:SORT"],
+    ["ALIGN:BWA", "COUNT:SORT"],
+    ["COUNT:SORT", "REPORT"]
+  ].map(([source, target]) => ({ source, target })),
+  subworkflows: ["ALIGN", "COUNT", "OTHER"].map((id) => ({
+    id,
+    name: id,
+    conditions: []
+  })),
+  scripts: []
+}).map;
+
+const findNamed = (through: string[], from?: string) => {
+  const { routes, warnings } = findNamedRoutes(
+    { from, routes: [{ name: "R", through }] },
+    ROUTED
+  );
+  return { connections: [...routes[0].connections], warnings };
+};
+
+test("find a named route from a few of its steps", () => {
+  // with its branches, but without the steps that exclude it
+  assert.deepEqual(findNamed(["STAR", "COUNT"], "READS"), {
+    connections: [
+      "READS__ALIGN:STAR",
+      "ALIGN:STAR__STATS",
+      "ALIGN:STAR__COUNT:SORT",
+      "COUNT:SORT__REPORT"
+    ],
+    warnings: []
+  });
+  // without a start, it has everything that leads to its first step
+  assert.ok(findNamed(["BWA"]).connections.includes("GENOME__ALIGN:BWA"));
+  // both aligners lead to a step that doesn't tell which one it is
+  assert.equal(findNamed(["COUNT"], "READS").connections.length, 5);
+});
+
+test("tell why a named route can't be found", () => {
+  for (const [through, warning] of [
+    [["NONE"], "R: there is no process or subworkflow NONE"],
+    [["SORT"], "R: SORT can be COUNT:SORT or OTHER:SORT"],
+    [["COUNT", "STAR"], "R: STAR does not follow COUNT"],
+    [["STAR", "BWA"], "R: the conditions of its steps contradict each other"]
+  ] as [string[], string][]) {
+    assert.deepEqual(findNamed(through), {
+      connections: [],
+      warnings: [warning]
+    });
+  }
+});
+
+test("the branches of a route share a lane", () => {
+  const [a, b, c] = assignLanes([
+    lane(0, [0, 0], [100, 100]),
+    lane(0, [0, 0], [100, 200]),
+    lane(1, [0, 0], [100, 200])
+  ]);
+  assert.equal(a.turn, b.turn);
+  assert.notEqual(b.turn, c.turn);
 });

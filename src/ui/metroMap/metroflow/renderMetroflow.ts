@@ -1,13 +1,20 @@
 import * as d3 from "d3";
 
 import type { SavedLayout } from "@shared/pipelineGraph";
-import type { Layout, LayoutEdge, LayoutNode } from "../layout";
+import {
+  findShortcuts,
+  type Layout,
+  type LayoutEdge,
+  type LayoutNode
+} from "../layout";
 import type { MetroMap } from "../metroMap";
 import { getFacts } from "../facts";
+import type { NamedRoute } from "../namedRoutes";
 import { assignColors, findRoutes } from "../routes";
 import { getLineColor, getSubworkflowColors, MAX_ROUTES } from "./colors";
 import { enableDragging } from "./dragging";
 import { highlightRoute } from "./highlight";
+import { createLegend } from "./legend";
 import { createLines } from "./lines";
 import {
   getDepth,
@@ -43,6 +50,8 @@ export interface MetroflowOptions {
   savedLayout: SavedLayout | null;
   /** Updated by the map. */
   routes: RouteState;
+  /** The routes to show instead of the longest ones, if any. */
+  namedRoutes: NamedRoute[] | null;
   /** On a dark background, the backgrounds of the subworkflows are dark shades. */
   theme?: Partial<Theme>;
   /** What the map asks of the page it is embedded in. */
@@ -72,7 +81,7 @@ export function renderMetroflow(
   map: MetroMap,
   options: MetroflowOptions
 ): void {
-  const { host } = options;
+  const { host, namedRoutes } = options;
   const theme = { ...DEFAULT_THEME, ...options.theme };
   const view = createView(options.container, theme.background);
 
@@ -85,6 +94,33 @@ export function renderMetroflow(
     paths.filter((path) => !savedLayout.expanded.includes(path))
   );
 
+  // named routes without a color take those of the palette in turn
+  let uncolored = 0;
+  const namedColors = namedRoutes?.map(
+    ({ color }) =>
+      color ?? getLineColor(uncolored++ % MAX_ROUTES, theme.background)
+  );
+  const colorOf = (route: number | undefined) =>
+    (route !== undefined && namedColors?.[route]) ||
+    getLineColor(route, theme.background);
+
+  /** Highlight a route of what is drawn, or none. */
+  let highlight: (route: number | undefined) => void = () => {};
+  const toggleHighlight = (route: number) =>
+    highlight(route === options.routes.highlighted ? undefined : route);
+
+  const legend =
+    namedRoutes &&
+    createLegend(
+      view.root,
+      namedRoutes.map(({ name }, route) => ({
+        route,
+        name,
+        color: colorOf(route)
+      })),
+      toggleHighlight
+    );
+
   /** The centre of a subworkflow as it is drawn, collapsed or not. */
   let centerOf: (path: string) => Point | null = () => null;
 
@@ -94,7 +130,8 @@ export function renderMetroflow(
   }
 
   /** Place what is shown. The positions chosen by the user take precedence. */
-  function place({ nodes, edges }: ShownGraph) {
+  function place(graph: ShownGraph) {
+    const { nodes, edges } = graph;
     const { positions, shortcuts } = options.layout(nodes, edges);
     for (const node of nodes) {
       const { x, y } =
@@ -105,11 +142,34 @@ export function renderMetroflow(
     for (const edge of edges) {
       edge.shortcut = shortcuts.has(edge);
     }
-    colorRoutes(nodes, edges);
-    // shortcuts are drawn below the other lines, and the first colors on top
+    if (namedRoutes) {
+      graph.edges = splitByRoute(edges, namedRoutes);
+    } else {
+      colorRoutes(nodes, edges);
+    }
+    // shortcuts are drawn below the other lines, and the first routes on top
     const order = ({ shortcut, route }: MapEdge) =>
-      shortcut ? 0 : route === undefined ? 1 : 2 + MAX_ROUTES - route;
-    edges.sort((a, b) => order(a) - order(b));
+      shortcut ? 0 : route === undefined ? 1 : 2 + 1 / (1 + route);
+    graph.edges.sort((a, b) => order(a) - order(b));
+  }
+
+  /** Replace each line that is on named routes by a line for each of them. */
+  function splitByRoute(edges: MapEdge[], routes: NamedRoute[]): MapEdge[] {
+    const split = new Set<MapEdge>();
+    const lines = routes.flatMap(({ connections }, route) => {
+      const onRoute = edges.filter((edge) =>
+        edge.connections.some((id) => connections.has(id))
+      );
+      // what bypasses a longer way on the route itself is not drawn for it
+      const shortcuts = findShortcuts(onRoute);
+      return onRoute
+        .filter((edge) => !shortcuts.has(edge))
+        .map((edge): MapEdge => {
+          split.add(edge);
+          return { ...edge, route, shortcut: false };
+        });
+    });
+    return [...edges.filter((edge) => !split.has(edge)), ...lines];
   }
 
   /** Find the main routes, and give a color to each. */
@@ -150,24 +210,19 @@ export function renderMetroflow(
       theme,
       (path) => setCollapsed([path], true)
     );
-    const lines = createLines(
-      layers,
-      graph,
-      stations.boxes,
-      (route) => getLineColor(route, theme.background),
-      {
-        // a line has the conditions of the station that it leaves
-        openMenu: (event, from) =>
-          host.openMenu(event, from.collapsed?.path ?? from.id, {
-            onlyConditions: true
-          }),
-        selectRoute: (route) =>
-          highlight(route === options.routes.highlighted ? undefined : route)
-      }
-    );
-    const highlight = (route: number | undefined) => {
+    const lines = createLines(layers, graph, stations.boxes, colorOf, {
+      // a line has the conditions of the station that it leaves
+      openMenu: (event, from) =>
+        host.openMenu(event, from.collapsed?.path ?? from.id, {
+          onlyConditions: true
+        }),
+      selectRoute: (route) => toggleHighlight(route)
+    });
+    const shown = new Set(graph.edges.flatMap(({ route }) => route ?? []));
+    highlight = (route) => {
       options.routes.highlighted = route;
       highlightRoute(layers, graph, route);
+      legend?.update(shown, route);
     };
     subworkflows.update();
     lines.update();
@@ -175,7 +230,7 @@ export function renderMetroflow(
     // the route may be gone since the map was last drawn
     const { highlighted } = options.routes;
     highlight(
-      graph.edges.some((edge) => edge.route === highlighted)
+      highlighted !== undefined && shown.has(highlighted)
         ? highlighted
         : undefined
     );

@@ -50,6 +50,26 @@ export interface PipelineGraph {
   scripts: { uri: string; errors: boolean }[];
 }
 
+/** The routes that a pipeline names in `assets/metro_map.yml`. */
+export interface RoutesConfig {
+  /** Where routes start, if they don't have their own start. */
+  from?: string;
+  routes: {
+    name: string;
+    color?: string;
+    /** The processes and subworkflows that it passes, in order. */
+    through: string[];
+    from?: string;
+  }[];
+}
+
+/** What the metro map shows. */
+export interface MetroMapData {
+  graph: PipelineGraph;
+  /** Null if the pipeline doesn't name its routes. */
+  routes: RoutesConfig | null;
+}
+
 /** What the user changed in a metro map. */
 export interface SavedLayout {
   /** The stations that were moved, by id. */
@@ -62,7 +82,9 @@ export interface SavedLayout {
 export type MetroMapRequest =
   | { type: "open"; location: Location }
   | { type: "saveLayout"; layout: SavedLayout | null }
-  | { type: "saveFile"; filename: string; data: string };
+  | { type: "saveFile"; filename: string; data: string }
+  /** What is wrong with the routes of the pipeline, each time it is shown. */
+  | { type: "routeWarnings"; warnings: string[] };
 
 /** What the extension sends to the metro map. */
-export type MetroMapEvent = { type: "update"; graph: PipelineGraph };
+export type MetroMapEvent = { type: "update"; data: MetroMapData };

@@ -13,6 +13,7 @@ The main differences from the original are:
 - Each of the longest routes has a color of the palette and the other lines are grey, see `../routes.ts`. The original has a color for each condition.
 - Routes are side by side where they would be on top of each other, see `../lanes.ts`.
 - A click on a line highlights its route.
+- A pipeline can name its routes, which are then listed in a legend, see `../namedRoutes.ts`. A line can be on several of them.
 - Subworkflow boxes fit what they contain.
 - Inputs and outputs of the workflow are small stations.
 - The page provides the right-click menu, with `host.openMenu`, and code is opened in the editor instead of a pop-up.
