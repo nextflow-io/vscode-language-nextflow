@@ -3,12 +3,16 @@ import * as d3 from "d3";
 import type { SavedLayout } from "@shared/pipelineGraph";
 import type { Layout, LayoutEdge, LayoutNode } from "../layout";
 import type { MetroMap } from "../metroMap";
-import { chooseColors } from "./colors";
+import { getFacts } from "../facts";
+import { assignColors, findRoutes } from "../routes";
+import { getLineColor, getSubworkflowColors, MAX_ROUTES } from "./colors";
 import { enableDragging } from "./dragging";
 import { createLines } from "./lines";
 import {
   getDepth,
   getShownGraph,
+  type MapEdge,
+  type MapNode,
   hasCollapsedAncestor,
   type Point,
   type ShownGraph
@@ -28,6 +32,8 @@ export interface MetroflowOptions {
   groupMargin: number;
   /** What was last given to `host.saveLayout` for this map, if any. */
   savedLayout: SavedLayout | null;
+  /** The last color of each line, which the map updates to keep them. */
+  lineColors: Map<string, number>;
   /** On a dark background, the backgrounds of the subworkflows are dark shades. */
   theme?: Partial<Theme>;
   /** What the map asks of the page it is embedded in. */
@@ -59,10 +65,10 @@ export function renderMetroflow(
 ): void {
   const { host } = options;
   const theme = { ...DEFAULT_THEME, ...options.theme };
-  const colors = chooseColors(map, theme.background);
   const view = createView(options.container, theme.background);
 
   const paths = Object.keys(map.subworkflows);
+  const colors = getSubworkflowColors(paths, theme.background);
   const savedLayout = options.savedLayout ?? { positions: {}, expanded: [] };
   // The expanded ones are saved, so that one that is added to the workflow
   // starts collapsed
@@ -90,8 +96,25 @@ export function renderMetroflow(
     for (const edge of edges) {
       edge.shortcut = shortcuts.has(edge);
     }
-    // shortcuts are drawn below the other lines
-    edges.sort((a, b) => Number(b.shortcut) - Number(a.shortcut));
+    colorRoutes(nodes, edges);
+    // shortcuts are drawn below the other lines, and the first colors on top
+    const order = ({ shortcut, route }: MapEdge) =>
+      shortcut ? 0 : route === undefined ? 1 : 2 + MAX_ROUTES - route;
+    edges.sort((a, b) => order(a) - order(b));
+  }
+
+  /** Find the main routes, and give a color to each. */
+  function colorRoutes(nodes: MapNode[], edges: MapEdge[]) {
+    const facts = new Map(nodes.map((n) => [n.id, getFacts(n.conditions)]));
+    const routes = findRoutes(
+      edges.filter((edge) => !edge.shortcut),
+      MAX_ROUTES,
+      (id) => facts.get(id)!
+    );
+    const colors = assignColors(routes, options.lineColors);
+    routes.forEach((route, i) =>
+      route.forEach((edge) => (edge.route = colors[i]))
+    );
   }
 
   function draw() {
@@ -118,11 +141,16 @@ export function renderMetroflow(
       theme,
       (path) => setCollapsed([path], true)
     );
-    // The condition of a line is the one of the station it starts from
-    const lines = createLines(layers, graph, stations.boxes, (event, from) =>
-      host.openMenu(event, from.collapsed?.path ?? from.id, {
-        onlyConditions: true
-      })
+    const lines = createLines(
+      layers,
+      graph,
+      stations.boxes,
+      (route) => getLineColor(route, theme.background),
+      // a line has the conditions of the station that it leaves
+      (event, from) =>
+        host.openMenu(event, from.collapsed?.path ?? from.id, {
+          onlyConditions: true
+        })
     );
     subworkflows.update();
     lines.update();

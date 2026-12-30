@@ -55,6 +55,8 @@ async function main() {
   let savedLayout: SavedLayout | null = readJson("metro-map-layout");
   let model = buildMetroMap(readJson("metro-map-data") as PipelineGraph);
 
+  const lineColors = new Map<string, number>();
+
   const render = () => {
     const { map, sources } = model;
     renderMetroflow(map, {
@@ -62,6 +64,7 @@ async function main() {
       layout,
       groupMargin: GROUP_MARGIN,
       savedLayout,
+      lineColors,
       theme: editorTheme(),
       // what a webview can't do itself
       host: {
@@ -78,7 +81,10 @@ async function main() {
           savedLayout = layout;
           post({ type: "saveLayout", layout });
         },
-        reload: render,
+        reload() {
+          lineColors.clear();
+          render();
+        },
         openMenu(event, id, { onlyConditions }) {
           showContextMenu(event, menuItems(sources.get(id)!, onlyConditions));
         }

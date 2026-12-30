@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { PipelineGraph } from "@shared/pipelineGraph";
-import { rankConditions } from "./conditions";
+import { getFacts, mergeFacts } from "./facts";
 import { createLayout, findShortcuts } from "./layout";
-import { buildMetroMap } from "./metroMap";
+import { buildMetroMap, conditionText } from "./metroMap";
+import { assignColors, findRoutes } from "./routes";
 
 const location = (uri: string, line: number) => ({
   uri,
@@ -64,40 +65,98 @@ test("identify subworkflows by the path of their calls", () => {
   );
 });
 
-test("combine the conditions of a call and of the calls that contain it", () => {
+test("include the conditions of the calls that contain a call", () => {
   const { map, sources } = buildMetroMap(GRAPH);
-  const condition = (id: string) =>
-    map.nodes.find((n) => n.id === id)?.condition;
-  assert.equal(condition("PREPARE"), undefined);
-  assert.equal(condition("ALIGN:STAR"), "(!(params.a)) && (x)");
-  assert.equal(condition("ALIGN:STAR#2"), "params.a");
+  const conditions = (id: string) =>
+    map.nodes.find((n) => n.id === id)?.conditions.map(conditionText);
+  assert.deepEqual(conditions("PREPARE"), []);
+  assert.deepEqual(conditions("ALIGN:STAR"), ["!(params.a)", "x"]);
+  assert.deepEqual(conditions("ALIGN:STAR#2"), ["params.a"]);
   assert.equal(sources.get("ALIGN:STAR")?.conditions.length, 2);
-  // a line has the condition of the station that it leaves
-  assert.equal(map.edges[2].condition, "(!(params.a)) && (x)");
 });
 
-test("rank conditions by the lines that are visible at the outer levels", () => {
-  const station = (id: string, condition?: string) => ({ id, condition });
-  const map = {
-    nodes: [
-      station("A", "rare"),
-      station("B", "main"),
-      ...["C", "D", "E", "F"].map((id) => station(id, "nested")),
-      station("G"),
-      station("H", "unused"),
-      station("I", "main")
-    ],
-    // the lines between C, D, E and F are hidden once SUB is collapsed
-    edges: edges("AG", "BG", "BI", "IG", "CD", "DE", "EF", "GH"),
-    subworkflows: { SUB: { nodes: ["C", "D", "E", "F"], condition: "sub" } }
-  } as unknown as Parameters<typeof rankConditions>[0];
-  assert.deepEqual(rankConditions(map), [
-    "main",
-    "rare",
-    "nested",
-    "unused",
-    "sub"
+/** The facts of a condition, or of its else branch if it starts with "else ". */
+const facts = (text: string) =>
+  getFacts([
+    { text: text.replace(/^else /, ""), negated: text.startsWith("else ") }
   ]);
+
+test("tell when conditions contradict each other", () => {
+  const canHold = (a: string, b: string) =>
+    mergeFacts(facts(a)!, facts(b)!) !== null;
+  for (const [a, b] of [
+    ["a", "else a"],
+    ["a", "!a"],
+    ["a && b", "else b"],
+    ["f(a) || b", "else f(a) || b"],
+    ["p.x == 'a'", 'p.x == "b"'],
+    ["p.x == 'a'", "else p.x == 'a'"],
+    ["p.x == 'a'", "p.x != 'a'"],
+    ["!s && (p.x == 'a' || p.x == 'b')", "!s && p.x == 'c'"],
+    ["p.x in ['a', 'b']", "else p.x in ['a', 'b', 'c']"]
+  ]) {
+    assert.ok(!canHold(a, b), `${a} and ${b}`);
+    assert.ok(!canHold(b, a), `${b} and ${a}`);
+  }
+  for (const [a, b] of [
+    ["a", "b"],
+    ["a || b", "!a"],
+    ["else a && b", "a"],
+    ["a && b || c", "!a"],
+    ["p.x == 'a'", "p.y == 'b'"],
+    ["p.x in ['a', 'b']", "p.x in ['b', 'c']"],
+    ["p.x != 'a'", "p.x != 'b'"],
+    ["p.x != 'a' || p.x != 'b'", "p.x == 'a'"],
+    ["'a' in tools", "'b' in tools"],
+    ["p.x == a", "p.x == b"],
+    ["!p.x == 'a'", "p.x == 'a'"]
+  ]) {
+    assert.ok(canHold(a, b), `${a} and ${b}`);
+  }
+});
+
+test("find the main routes, without stations that exclude each other", () => {
+  const found = (lines: ReturnType<typeof edges>, conditions = {}) =>
+    findRoutes(lines, 8, (id) => {
+      const text = (conditions as Record<string, string>)[id];
+      return text ? facts(text) : new Map();
+    }).map((route) => route.map((e) => e.A + e.B).join(" "));
+  // the main route ends where the most stations lead, even if it is shorter
+  assert.deepEqual(found(edges("AZ", "BZ", "CZ", "DZ", "EF", "FG")), [
+    "AZ",
+    "EF FG",
+    "BZ",
+    "CZ",
+    "DZ"
+  ]);
+  const lines = edges("AB", "BC", "XC", "CD", "DE");
+  assert.deepEqual(found(lines), ["AB BC CD DE", "XC"]);
+  assert.deepEqual(found(lines, { A: "p == 'a'", D: "p == 'd'" }), [
+    "BC CD DE",
+    "AB",
+    "XC"
+  ]);
+  // a route can go through a cycle
+  assert.equal(
+    found(edges("AB", "BA", "BC"))
+      .flat()
+      .join(" "),
+    "AB BA BC"
+  );
+});
+
+test("keep the color of a route that changes a little", () => {
+  const route = (...connections: string[]) => [{ connections }];
+  const previous = new Map<string, number>();
+  assert.deepEqual(
+    assignColors([route("a", "b"), route("c")], previous),
+    [0, 1]
+  );
+  assert.deepEqual(
+    assignColors([route("d"), route("c", "e"), route("a", "b")], previous),
+    [2, 1, 0]
+  );
+  assert.equal(previous.get("e"), 1);
 });
 
 const edges = (...names: string[]) =>

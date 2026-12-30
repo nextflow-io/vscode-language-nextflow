@@ -24,6 +24,7 @@ export function createLines(
   layers: { lines: Layer; arrows: Layer },
   { nodes, nodesById, edges }: ShownGraph,
   nodeBoxes: Map<string, Box>,
+  colorOf: (route: number | undefined) => string,
   openMenu: (event: MouseEvent, from: MapNode) => void
 ): Lines {
   layers.lines
@@ -33,7 +34,7 @@ export function createLines(
     .append("path")
     .attr("class", "edge")
     .attr("fill", "none")
-    .attr("stroke", (d) => d.color)
+    .attr("stroke", (d) => colorOf(d.route))
     .attr("stroke-width", (d) => (d.shortcut ? 1.5 : 6))
     .attr("stroke-opacity", (d) => (d.shortcut ? 0.45 : null))
     .on("contextmenu", (event, d) => {

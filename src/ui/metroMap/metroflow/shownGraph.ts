@@ -1,6 +1,6 @@
+import type { Condition } from "@shared/pipelineGraph";
 import type { LayoutEdge, LayoutNode } from "../layout";
 import type { MapSubworkflow, MetroMap, Station } from "../metroMap";
-import type { MapColors } from "./colors";
 
 export interface Point {
   x: number;
@@ -17,15 +17,16 @@ export interface Box {
 /** What is drawn as a station: a node of the workflow, or a collapsed subworkflow. */
 export interface MapNode extends Point, LayoutNode {
   kind?: Station["kind"];
-  condition?: string;
+  conditions: Condition[];
   /** Set for a collapsed subworkflow. */
   collapsed?: { path: string; color: string };
 }
 
 export interface MapEdge extends LayoutEdge {
-  uid: string;
-  condition?: string;
-  color: string;
+  /** The connections between nodes of the workflow that it stands for. */
+  connections: string[];
+  /** The index of the color of its route, or none if it is not on a main one. */
+  route?: number;
   /** Whether it only bypasses a longer route, which makes it thin. */
   shortcut: boolean;
   /** Where the line turns, null if it has no room to turn before its end. */
@@ -65,7 +66,7 @@ export function hasCollapsedAncestor(
 /** Find what is shown of a map. The nodes are not placed yet. */
 export function getShownGraph(
   map: MetroMap,
-  colors: MapColors,
+  colors: Map<string, string>,
   collapsed: Set<string>
 ): ShownGraph {
   const subworkflows = Object.entries(map.subworkflows)
@@ -73,7 +74,7 @@ export function getShownGraph(
       ([id, subworkflow]): Subworkflow => ({
         ...subworkflow,
         id,
-        color: colors.subworkflows.get(id)!
+        color: colors.get(id)!
       })
     )
     .sort((a, b) => getDepth(a.id) - getDepth(b.id));
@@ -101,7 +102,7 @@ export function getShownGraph(
         ? {
             id,
             label: sw.label,
-            condition: sw.condition,
+            conditions: sw.conditions,
             collapsed: { path: sw.id, color: sw.color },
             groups: groups.slice(0, index).map((g) => g.id),
             x: 0,
@@ -111,7 +112,7 @@ export function getShownGraph(
             id,
             label: node.name,
             kind: node.kind,
-            condition: node.condition,
+            conditions: node.conditions,
             groups: groups.map((g) => g.id),
             x: 0,
             y: 0
@@ -119,20 +120,22 @@ export function getShownGraph(
     );
   }
 
-  // a line has the condition, hence the color, of what it starts from
   const edges = new Map<string, MapEdge>();
   for (const edge of map.edges) {
     const A = shownAs.get(edge.A)!;
     const B = shownAs.get(edge.B)!;
     const uid = `${A}__${B}`;
-    if (A === B || edges.has(uid)) continue;
-    const condition = nodesById.get(A)!.condition;
+    if (A === B) continue;
+    const connection = `${edge.A}__${edge.B}`;
+    const line = edges.get(uid);
+    if (line) {
+      line.connections.push(connection);
+      continue;
+    }
     edges.set(uid, {
       A,
       B,
-      uid,
-      condition,
-      color: colors.ofCondition(condition),
+      connections: [connection],
       shortcut: false,
       elbow: null
     });
