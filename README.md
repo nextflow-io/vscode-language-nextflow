@@ -39,7 +39,25 @@ Select **Preview metro map** above a workflow to see it as an interactive metro 
 - Drag a station to move it, or the grip next to the title of a subworkflow to move all of it. Collapsing or expanding a subworkflow lays out the map again.
 - Use the buttons to reset the layout, or export the map as SVG or PNG.
 
-The map is updated when you save one of its scripts. It requires a version of the Nextflow language server that supports the `nextflow.server.previewPipeline` command.
+By default, the routes are found automatically. To name the routes of your pipeline instead, list them in `assets/metro_map.yml`:
+
+```yaml
+from: FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS
+routes:
+  - name: STAR + RSEM
+    color: "#0570b0"
+    through: [ALIGN_STAR, QUANTIFY_RSEM]
+  - name: HISAT2
+    through: [FASTQ_ALIGN_HISAT2]
+```
+
+- `through` has a few processes or subworkflows that the route passes, in order. The steps that lead to them, between them and after them are found from the data flow, except those whose conditions contradict them. A name can be shortened to its end, e.g. `ALIGN_STAR:STAR_ALIGN`, if it is not ambiguous.
+- `from` is where routes start, e.g. to leave out the preparation of the genome. An input of the pipeline is named as `params.input`. A route can also have its own `from`.
+- `color` is optional.
+
+The map then has a legend. Click a route in it to highlight that route. The file only applies to the map of the entry workflow.
+
+The map is updated when you save one of its scripts, or the file with its routes. It requires a version of the Nextflow language server that supports the `nextflow.server.previewPipeline` command.
 
 The metro map is based on [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow), created by George Marchment at Université Paris-Saclay.
 

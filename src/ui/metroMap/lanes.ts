@@ -126,10 +126,11 @@ function joinRuns(runs: Run[]): Run[] {
   return joined;
 }
 
-/** The vertical part of a line, once its ends are in their lanes. */
+/** The vertical parts of a route in a column, once their ends are in lanes. */
 interface Turn {
-  index: number;
   route: number;
+  /** The lines that it consists of, by index. */
+  lines: number[];
   /** Where it comes from on the left, and goes to on the right. */
   start: number;
   end: number;
@@ -144,8 +145,8 @@ function assignColumns(lines: LaneLine[], offsets: Offsets[]) {
     const start = source.y + offsets[index].start;
     const end = target.y + offsets[index].end;
     push(columns, Math.round(elbow), {
-      index,
       route,
+      lines: [index],
       start,
       end,
       from: Math.min(start, end),
@@ -154,14 +155,32 @@ function assignColumns(lines: LaneLine[], offsets: Offsets[]) {
   });
   for (const column of columns.values()) {
     for (const group of groupOverlapping(column)) {
-      const order = orderTurns(group);
+      const order = orderTurns(joinTurns(group));
       const spacing = laneSpacing(order.length, MAX_COLUMN_SPREAD);
       // the last lane is the closest to the stations, the others are before it
       order.forEach((turn, i) => {
-        offsets[turn.index].turn = (i - order.length + 1) * spacing;
+        for (const line of turn.lines) {
+          offsets[line].turn = (i - order.length + 1) * spacing;
+        }
       });
     }
   }
+}
+
+/** Join the branches of each route, which share a lane. */
+function joinTurns(turns: Turn[]): Turn[] {
+  const byRoute = new Map<number, Turn[]>();
+  turns.forEach((turn) => push(byRoute, turn.route, turn));
+  const mean = (values: number[]) =>
+    values.reduce((a, b) => a + b, 0) / values.length;
+  return [...byRoute].map(([route, branches]) => ({
+    route,
+    lines: branches.flatMap((t) => t.lines),
+    start: mean(branches.map((t) => t.start)),
+    end: mean(branches.map((t) => t.end)),
+    from: Math.min(...branches.map((t) => t.from)),
+    to: Math.max(...branches.map((t) => t.to))
+  }));
 }
 
 /** Order vertical parts from left to right, so that few lines cross. */

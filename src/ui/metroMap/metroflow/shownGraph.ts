@@ -1,7 +1,12 @@
 import type { Condition } from "@shared/pipelineGraph";
 import { NO_OFFSETS, type Offsets } from "../lanes";
 import type { LayoutEdge, LayoutNode } from "../layout";
-import type { MapSubworkflow, MetroMap, Station } from "../metroMap";
+import {
+  connectionId,
+  type MapSubworkflow,
+  type MetroMap,
+  type Station
+} from "../metroMap";
 
 export interface Point {
   x: number;
@@ -26,7 +31,7 @@ export interface MapNode extends Point, LayoutNode {
 export interface MapEdge extends LayoutEdge {
   /** The connections between nodes of the workflow that it stands for. */
   connections: string[];
-  /** The index of the color of its route, or none if it is not on a main one. */
+  /** The index of its route, or none. For a main one, also that of its color. */
   route?: number;
   /** Whether it only bypasses a longer route, which makes it thin. */
   shortcut: boolean;
@@ -129,7 +134,7 @@ export function getShownGraph(
     const B = shownAs.get(edge.B)!;
     const uid = `${A}__${B}`;
     if (A === B) continue;
-    const connection = `${edge.A}__${edge.B}`;
+    const connection = connectionId(edge);
     const line = edges.get(uid);
     if (line) {
       line.connections.push(connection);

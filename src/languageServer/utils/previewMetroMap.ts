@@ -6,9 +6,11 @@ import type {
   MetroMapEvent,
   MetroMapRequest,
   PipelineGraph,
+  RoutesConfig,
   SavedLayout
 } from "../../shared/pipelineGraph";
 import { buildMetroMapPreview } from "./buildMetroMapPreview";
+import { isRoutesFile, readRoutes, ROUTES_FILE } from "./routesFile";
 
 /** The language server command that returns the graph of a pipeline. */
 export const PREVIEW_PIPELINE = "nextflow.server.previewPipeline";
@@ -40,6 +42,28 @@ export async function previewMetroMap(
   }
   warnAboutErrors(graph);
 
+  let lastWarnings = "";
+  const warnAboutRoutes = (warnings: string[]) => {
+    const text = warnings.join("; ");
+    // don't repeat it each time that a script is saved
+    if (text && text !== lastWarnings) {
+      vscode.window.showWarningMessage(`${ROUTES_FILE}: ${text}`);
+    }
+    lastWarnings = text;
+  };
+  /** The routes are those of the whole pipeline, not of a named workflow. */
+  const fetchRoutes = async (): Promise<RoutesConfig | null> => {
+    if (name) return null;
+    try {
+      return await readRoutes(uri);
+    } catch (e) {
+      // a syntax error also shows the code, on more lines
+      warnAboutRoutes([errorMessage(e).split("\n")[0]]);
+      return null;
+    }
+  };
+  const routes = await fetchRoutes();
+
   const { extensionUri } = context;
   const panel = vscode.window.createWebviewPanel(
     "metro-map-preview",
@@ -64,7 +88,10 @@ export async function previewMetroMap(
   const update = async () => {
     const current = ++generation;
     try {
-      const updated = await fetchPipelineGraph(uri, name);
+      const [updated, routes] = await Promise.all([
+        fetchPipelineGraph(uri, name),
+        fetchRoutes()
+      ]);
       // a newer update may have finished first
       if (disposed || current !== generation) {
         return;
@@ -72,7 +99,7 @@ export async function previewMetroMap(
       if (scriptsWithErrors(updated).join() !== scriptsWithErrors(graph).join())
         warnAboutErrors(updated);
       graph = updated;
-      post({ type: "update", graph });
+      post({ type: "update", data: { graph, routes } });
     } catch (e) {
       vscode.window.setStatusBarMessage(
         `$(warning) Metro map not updated: ${errorMessage(e)}`,
@@ -81,7 +108,10 @@ export async function previewMetroMap(
     }
   };
   const onSave = vscode.workspace.onDidSaveTextDocument(({ uri }) => {
-    if (graph.scripts.some((s) => sameUri(s.uri, uri))) {
+    if (
+      graph.scripts.some((s) => sameUri(s.uri, uri)) ||
+      (!name && isRoutesFile(uri))
+    ) {
       clearTimeout(timer);
       timer = setTimeout(update, UPDATE_DELAY);
     }
@@ -106,10 +136,13 @@ export async function previewMetroMap(
       case "saveFile":
         await saveFile(path.dirname(vscode.Uri.parse(uri).fsPath), message);
         return;
+      case "routeWarnings":
+        warnAboutRoutes(message.warnings);
+        return;
     }
   });
   panel.webview.html = buildMetroMapPreview(
-    graph,
+    { graph, routes },
     panel.webview,
     extensionUri,
     context.workspaceState.get<SavedLayout>(layoutKey)

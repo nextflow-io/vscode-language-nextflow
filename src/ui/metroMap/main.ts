@@ -2,14 +2,15 @@ import "./styles.css";
 
 import type {
   Location,
+  MetroMapData,
   MetroMapEvent,
   MetroMapRequest,
-  PipelineGraph,
   SavedLayout
 } from "@shared/pipelineGraph";
 import { showContextMenu, type MenuItem } from "./contextMenu";
 import { createLayout, GROUP_MARGIN } from "./layout";
 import { buildMetroMap, conditionText, type Source } from "./metroMap";
+import { findNamedRoutes } from "./namedRoutes";
 import { renderMetroflow, type RouteState } from "./metroflow/renderMetroflow";
 
 const vscode = window.acquireVsCodeApi();
@@ -50,21 +51,31 @@ function menuItems(
   ];
 }
 
+/** What is drawn. Also reports what is wrong with the routes. */
+function buildModel({ graph, routes }: MetroMapData) {
+  const model = buildMetroMap(graph);
+  if (!routes) return { ...model, namedRoutes: null };
+  const named = findNamedRoutes(routes, model.map);
+  post({ type: "routeWarnings", warnings: named.warnings });
+  return { ...model, namedRoutes: named.routes };
+}
+
 async function main() {
   const layout = await createLayout();
   let savedLayout: SavedLayout | null = readJson("metro-map-layout");
-  let model = buildMetroMap(readJson("metro-map-data") as PipelineGraph);
+  let model = buildModel(readJson("metro-map-data"));
 
   let routes: RouteState = { colors: new Map() };
 
   const render = () => {
-    const { map, sources } = model;
+    const { map, sources, namedRoutes } = model;
     renderMetroflow(map, {
       container: document.getElementById("metroflow-container")!,
       layout,
       groupMargin: GROUP_MARGIN,
       savedLayout,
       routes,
+      namedRoutes,
       theme: editorTheme(),
       // what a webview can't do itself
       host: {
@@ -93,7 +104,7 @@ async function main() {
   };
 
   window.addEventListener("message", (event: MessageEvent<MetroMapEvent>) => {
-    model = buildMetroMap(event.data.graph);
+    model = buildModel(event.data.data);
     render();
   });
 

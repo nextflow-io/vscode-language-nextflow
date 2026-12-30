@@ -7,6 +7,7 @@ See [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to
 ## [Unreleased]
 
 - Add metro map preview for workflows, based on [MetroFlow](https://gitlab.pasteur.fr/sharefair/metroflow)
+- Add support for naming the routes of the metro map in `assets/metro_map.yml`
 
 ## [1.8.1] - 2026-10-21
 

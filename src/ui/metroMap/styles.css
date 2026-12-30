@@ -44,6 +44,48 @@ body {
   color: var(--vscode-menu-selectionForeground);
 }
 
+.metroflow-legend {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  z-index: 9999;
+  max-width: 50%;
+  max-height: 50%;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--vscode-editorWidget-border, transparent);
+  border-radius: 5px;
+  background: var(--vscode-editorWidget-background);
+}
+.metroflow-legend button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: var(--vscode-editorWidget-foreground);
+  font: 12px var(--vscode-font-family);
+  text-align: left;
+  cursor: pointer;
+}
+.metroflow-legend button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.metroflow-legend button:hover:enabled,
+.metroflow-legend button[aria-pressed="true"] {
+  background: var(--vscode-toolbar-hoverBackground, #8883);
+}
+.metroflow-legend span {
+  flex: none;
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+}
+
 /* The controls of MetroFlow, in the colors of the editor. Its own
    styles are added after these, hence the more specific selectors. */
 #metroflow-container .metroflow-toolbar .metroflow-btn {

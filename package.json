@@ -383,6 +383,7 @@
   "devDependencies": {
     "@eslint/js": "^9.21.0",
     "@hpcc-js/wasm-graphviz": "1.30.0",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^20",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
@@ -396,6 +397,7 @@
     "eslint": "^9.21.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^15.15.0",
+    "js-yaml": "^4.3.3",
     "jwt-decode": "^4.0.0",
     "mermaid": "^12.2.0",
     "node-fetch": "^3.3.2",

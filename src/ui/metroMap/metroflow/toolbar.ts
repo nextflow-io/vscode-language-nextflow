@@ -71,7 +71,7 @@ function injectStyle(): void {
 }
 
 // Keeps clicks, drags and wheel events inside an element from reaching the map
-function isolate(element: HTMLElement): void {
+export function isolate(element: HTMLElement): void {
   ["mousedown", "click", "dblclick", "wheel", "contextmenu"].forEach((type) =>
     element.addEventListener(type, (event) => event.stopPropagation())
   );
